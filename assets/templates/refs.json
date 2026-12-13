@@ -1,0 +1,328 @@
+{
+ "vi": {
+  "boss_hunt/March1.png": [
+   1920,
+   991
+  ],
+  "boss_hunt/March2.png": [
+   1920,
+   991
+  ],
+  "boss_hunt/March3.png": [
+   1920,
+   991
+  ],
+  "boss_hunt/March4.png": [
+   1920,
+   991
+  ],
+  "boss_hunt/Step1.png": [
+   1920,
+   991
+  ],
+  "boss_hunt/Step11.png": [
+   1920,
+   991
+  ],
+  "boss_hunt/Step12.png": [
+   1920,
+   991
+  ],
+  "boss_hunt/Step13.png": [
+   1920,
+   991
+  ],
+  "boss_hunt/Step2.png": [
+   1920,
+   991
+  ],
+  "boss_hunt/Step3.png": [
+   1920,
+   991
+  ],
+  "boss_hunt/Step4.png": [
+   1920,
+   991
+  ],
+  "boss_hunt/Step5.png": [
+   1920,
+   991
+  ],
+  "boss_hunt/Step7.png": [
+   1920,
+   991
+  ],
+  "boss_hunt/Step8.png": [
+   1920,
+   991
+  ],
+  "boss_hunt/hq4.png": [
+   1920,
+   991
+  ],
+  "boss_hunt/march_recall.png": [
+   1920,
+   991
+  ],
+  "boss_hunt/march_return.png": [
+   1920,
+   991
+  ],
+  "daily_vip/Back.png": [
+   1920,
+   991
+  ],
+  "daily_vip/Back__2.png": [
+   2560,
+   1369
+  ],
+  "daily_vip/Close.png": [
+   1920,
+   991
+  ],
+  "daily_vip/Close__2.png": [
+   2560,
+   1369
+  ],
+  "daily_vip/Nhan.png": [
+   1920,
+   991
+  ],
+  "daily_vip/NhanTatCa.png": [
+   1920,
+   991
+  ],
+  "daily_vip/NhanTatCa__2.png": [
+   2560,
+   1369
+  ],
+  "daily_vip/Nhan__2.png": [
+   2560,
+   1369
+  ],
+  "daily_vip/PhanThuong.png": [
+   1920,
+   991
+  ],
+  "daily_vip/PhanThuong__2.png": [
+   2560,
+   1369
+  ],
+  "daily_vip/VienChinh.png": [
+   1920,
+   991
+  ],
+  "daily_vip/VienChinh__2.png": [
+   2560,
+   1369
+  ],
+  "viking/Back.png": [
+   2560,
+   1369
+  ],
+  "viking/HanhQuan.png": [
+   2560,
+   1369
+  ],
+  "viking/March1.png": [
+   2560,
+   1369
+  ],
+  "viking/March1/Waiting.png": [
+   2560,
+   1369
+  ],
+  "viking/TanCong.png": [
+   2560,
+   1369
+  ],
+  "viking/TanCongAction.png": [
+   2560,
+   1369
+  ],
+  "viking/TrieuHoi.png": [
+   2560,
+   1369
+  ],
+  "viking/VikingMonster.png": [
+   2560,
+   1369
+  ],
+  "boss_hunt/labels/bayard_knight_1.png": [
+   1920,
+   991
+  ],
+  "boss_hunt/labels/bayard_knight_2.png": [
+   1920,
+   991
+  ],
+  "boss_hunt/labels/bayard_knight_3.png": [
+   1920,
+   991
+  ],
+  "boss_hunt/labels/bayard_knight_4.png": [
+   1920,
+   991
+  ],
+  "boss_hunt/labels/boss_12.png": [
+   1920,
+   991
+  ],
+  "boss_hunt/labels/boss_13.png": [
+   1920,
+   991
+  ],
+  "boss_hunt/labels/boss_14.png": [
+   1920,
+   991
+  ],
+  "boss_hunt/labels/boss_15.png": [
+   1920,
+   991
+  ],
+  "boss_hunt/labels/cerberus_1.png": [
+   1920,
+   991
+  ],
+  "boss_hunt/labels/cerberus_2.png": [
+   1920,
+   991
+  ],
+  "boss_hunt/labels/cerberus_3.png": [
+   1920,
+   991
+  ],
+  "boss_hunt/labels/golem_3.png": [
+   1920,
+   991
+  ],
+  "boss_hunt/labels/golem_4.png": [
+   1920,
+   991
+  ],
+  "boss_hunt/labels/golem_5.png": [
+   1920,
+   991
+  ],
+  "boss_hunt/labels/witch_2.png": [
+   1920,
+   991
+  ],
+  "boss_hunt/labels/witch_3.png": [
+   1920,
+   991
+  ],
+  "boss_hunt/labels/witch_4.png": [
+   1920,
+   991
+  ],
+  "boss_hunt/labels/witch_5.png": [
+   1920,
+   991
+  ],
+  "boss_hunt/labels/hydra_1.png": [
+   1920,
+   991
+  ],
+  "boss_hunt/labels/hydra_2.png": [
+   1920,
+   991
+  ],
+  "boss_hunt/labels/hydra_3.png": [
+   1920,
+   991
+  ],
+  "boss_hunt/labels/golden_goblin_7.png": [
+   1920,
+   991
+  ],
+  "boss_hunt/labels/ymir_2.png": [
+   1920,
+   991
+  ],
+  "boss_hunt/labels/ymir_3.png": [
+   1920,
+   991
+  ],
+  "boss_hunt/labels/ymir_4.png": [
+   1920,
+   991
+  ],
+  "boss_hunt/labels/pan_2.png": [
+   1920,
+   991
+  ],
+  "boss_hunt/labels/pan_3.png": [
+   1920,
+   991
+  ],
+  "boss_hunt/labels/pan_4.png": [
+   1920,
+   991
+  ],
+  "boss_hunt/labels/pan_5.png": [
+   1920,
+   991
+  ]
+ },
+ "en": {
+  "tavern/F5.png": [
+   2560,
+   1369
+  ],
+  "tavern/Cancel.png": [
+   2560,
+   1369
+  ],
+  "tavern/Confirm.png": [
+   2560,
+   1369
+  ],
+  "tavern/BuyGenToken.png": [
+   2560,
+   1369
+  ],
+  "tavern/Epic.png": [
+   2560,
+   1369
+  ],
+  "tavern/Historic.png": [
+   2560,
+   1369
+  ]
+ },
+ "common": {
+  "tavern/His.png": [
+   2560,
+   1369
+  ],
+  "tavern/HisGen.png": [
+   2560,
+   1369
+  ],
+  "tavern/Queen.png": [
+   2560,
+   1369
+  ],
+  "black_market/items/icons/cong-vat-5.png": [
+   2560,
+   1369
+  ],
+  "black_market/items/icons/monster-speed-3.png": [
+   2560,
+   1369
+  ],
+  "black_market/items/icons/stamina-300.png": [
+   2560,
+   1369
+  ],
+  "black_market/items/icons/stamina-3000.png": [
+   2560,
+   1369
+  ],
+  "black_market/items/prices/gold-1763000.png": [
+   2560,
+   1369
+  ]
+ }
+}

@@ -1,0 +1,242 @@
+"""
+main_window.py
+==============
+Cửa sổ chính: thanh trên (tên app, ngôn ngữ, giao diện), menu trái (Trang chủ, các tính
+năng, Ảnh mẫu, Cài đặt, Nhật ký), vùng nội dung bên phải.
+
+Việc chậm (tìm game, OCR...) chạy luồng nền qua run_bg(); kết quả quay về luồng UI
+qua hàng đợi (tkinter không an toàn khi gọi từ luồng khác).
+"""
+
+import logging
+import queue
+import threading
+import tkinter
+import tkinter.messagebox as mb
+
+import customtkinter as ctk
+
+import features.boss_hunt.strings  # noqa: F401  (đăng ký chữ của các tính năng)
+import features.black_market.strings  # noqa: F401
+import features.clicker.strings  # noqa: F401
+import features.daily_vip.strings  # noqa: F401
+import features.greet.strings  # noqa: F401
+import features.launcher.strings  # noqa: F401
+import features.rallies.strings  # noqa: F401
+import features.tavern.strings  # noqa: F401
+import features.viking.strings  # noqa: F401
+from core import hotkeys, jobs, paths
+from core.i18n import LANGUAGES, set_language, tr
+from features import catalog
+from ui import widgets as W
+from ui.pages.boss_hunt import BossHuntPage
+from ui.pages.feature_page import FeaturePage
+from ui.pages.black_market_page import BlackMarketPage
+from ui.pages.clicker_page import ClickerPage
+from ui.pages.daily_vip_page import DailyVipPage
+from ui.pages.greet_page import GreetPage
+from ui.pages.launcher_page import LauncherPage
+from ui.pages.rallies_page import RalliesPage
+from ui.pages.tavern_page import TavernPage
+from ui.pages.viking_page import VikingPage
+from ui.pages.home import HomePage
+from ui.pages.log_page import LogPage, drain_to_history
+from ui.pages.settings_page import SettingsPage
+from ui.pages.templates_page import TemplatesPage
+from version import APP_NAME, VERSION
+
+log = logging.getLogger(__name__)
+
+APPEARANCES = ("system", "dark", "light")
+PAGES = {"feature:viking": VikingPage, "feature:daily_vip": DailyVipPage, "feature:rallies": RalliesPage,
+         "feature:greet": GreetPage, "feature:tavern": TavernPage, "feature:black_market": BlackMarketPage,
+         "feature:clicker": ClickerPage}
+
+
+class MainWindow(ctk.CTk):
+    def __init__(self, ctx):
+        super().__init__()
+        self.ctx = ctx
+        set_language(ctx.settings["ui_lang"])
+        ctk.set_appearance_mode(ctx.settings["appearance"])
+        ctk.set_default_color_theme("blue")
+        self._results = queue.Queue()
+        self.page = None
+        self.page_id = "home"
+        self.page_kw = {}
+        self.nav_buttons = {}
+        self.hotkeys = hotkeys.HotkeyWatcher(self._on_hotkey)
+        self.hotkeys.set_keys([ctx.settings["hotkeys"]["stop"]])
+        self.hotkeys.start()
+        try:
+            self.iconbitmap(paths.ICON_FILE)
+        except Exception:
+            pass
+        self.geometry("1280x820")
+        self.minsize(1040, 680)
+        self.protocol("WM_DELETE_WINDOW", self.on_close)
+        self.build()
+        self.after(100, self._poll)
+
+    # ------------------------------------------------------------------ khung
+    def build(self):
+        for w in self.winfo_children():
+            w.destroy()
+        self.title(f"{APP_NAME} {VERSION}")
+
+        head = ctk.CTkFrame(self, corner_radius=0, height=52, fg_color=W.SIDEBAR)
+        head.pack(fill="x")
+        ctk.CTkLabel(head, text=f"  {APP_NAME}", font=W.font(20, True)).pack(side="left", padx=8, pady=10)
+        ctk.CTkLabel(head, text=f"v{VERSION}", font=W.font(12), text_color=W.MUTED).pack(side="left")
+
+        self.appearance_menu = ctk.CTkOptionMenu(
+            head, width=110, values=[tr(f"appearance_{a}") for a in APPEARANCES], command=self._set_appearance)
+        self.appearance_menu.set(tr(f"appearance_{self.ctx.settings['appearance']}"))
+        self.appearance_menu.pack(side="right", padx=(4, 12))
+        self.lang_menu = ctk.CTkOptionMenu(head, width=120, values=list(LANGUAGES.values()),
+                                           command=self._set_ui_lang)
+        self.lang_menu.set(LANGUAGES[self.ctx.settings["ui_lang"]])
+        self.lang_menu.pack(side="right", padx=4)
+        ctk.CTkLabel(head, text="🌐").pack(side="right")
+
+        body = ctk.CTkFrame(self, fg_color="transparent")
+        body.pack(fill="both", expand=True)
+        side = ctk.CTkScrollableFrame(body, width=220, corner_radius=0, fg_color=W.SIDEBAR)
+        side.pack(side="left", fill="y")
+        self.content = ctk.CTkFrame(body, fg_color="transparent")
+        self.content.pack(side="left", fill="both", expand=True, padx=18, pady=14)
+
+        self.nav_buttons = {}
+        self._nav(side, "home", "🏠  " + tr("nav_home"))
+        ctk.CTkLabel(side, text=tr("nav_features"), font=W.font(12, True), text_color=W.MUTED,
+                     anchor="w").pack(fill="x", padx=12, pady=(14, 2))
+        for f in catalog.in_menu():
+            self._nav(side, f"feature:{f.id}", f"{f.icon}  {tr(f.name_key)}")
+        ctk.CTkLabel(side, text=tr("nav_tools"), font=W.font(12, True), text_color=W.MUTED,
+                     anchor="w").pack(fill="x", padx=12, pady=(14, 2))
+        self._nav(side, "templates", "🖼  " + tr("nav_templates"))
+        self._nav(side, "settings", "⚙  " + tr("nav_settings"))
+        self._nav(side, "logs", "📜  " + tr("nav_logs"))
+
+        foot = ctk.CTkFrame(self, corner_radius=0, height=26, fg_color=W.SIDEBAR)
+        foot.pack(fill="x", side="bottom")
+        self.status = ctk.CTkLabel(foot, text="", font=W.font(12), text_color=W.MUTED, anchor="w")
+        self.status.pack(side="left", padx=12)
+        ctk.CTkLabel(foot, text=tr("stop_key_hint", key=self.ctx.settings["hotkeys"]["stop"]),
+                     font=W.font(12), text_color=W.MUTED).pack(side="right", padx=12)
+        self.show(self.page_id, **self.page_kw)
+
+    def _nav(self, parent, page_id, text):
+        b = ctk.CTkButton(parent, text=text, anchor="w", height=34, corner_radius=6, font=W.font(14),
+                          fg_color="transparent", text_color=("gray10", "gray90"),
+                          hover_color=("gray80", "gray25"), command=lambda: self.show(page_id))
+        b.pack(fill="x", padx=8, pady=1)
+        self.nav_buttons[page_id] = b
+
+    def show(self, page_id, **kw):
+        if self.page is not None and hasattr(self.page, "on_hide"):
+            self.page.on_hide()
+        for w in self.content.winfo_children():
+            w.destroy()
+        self.page_id, self.page_kw = page_id, kw
+        for pid, b in self.nav_buttons.items():
+            b.configure(fg_color=("gray78", "gray28") if pid == page_id else "transparent")
+        self.page = None          # trang mới lỗi khi dựng -> không gọi tick() vào trang cũ đã huỷ
+        if page_id == "home":
+            self.page = HomePage(self.content, self)
+        elif page_id == "templates":
+            self.page = TemplatesPage(self.content, self, **kw)
+        elif page_id == "settings":
+            self.page = SettingsPage(self.content, self)
+        elif page_id == "logs":
+            self.page = LogPage(self.content, self)
+        elif page_id == "feature:boss_hunt":
+            self.page = BossHuntPage(self.content, self, **kw)
+        elif page_id == "feature:launcher":
+            self.page = LauncherPage(self.content, self)
+        elif page_id in PAGES:
+            self.page = PAGES[page_id](self.content, self)
+        elif page_id.startswith("feature:"):
+            self.page = FeaturePage(self.content, self, catalog.BY_ID[page_id.split(":", 1)[1]])
+        self.page.pack(fill="both", expand=True)
+
+    # ------------------------------------------------------------------ tiện ích cho các trang
+    def run_bg(self, fn, done=None, err=None):
+        """Chạy fn() ở luồng nền; done(kết quả) / err(lỗi) được gọi lại trên luồng UI."""
+        def work():
+            try:
+                res = fn()
+                self._results.put((done, res, None))
+            except Exception as e:
+                log.exception("Việc nền lỗi")
+                self._results.put((err, None, e))
+        threading.Thread(target=work, daemon=True).start()
+
+    def call_ui(self, fn):
+        """Gọi fn() trên luồng UI (dùng từ luồng nền)."""
+        self._results.put((lambda _r: fn(), None, None))
+
+    def set_status(self, text):
+        try:
+            self.status.configure(text=text)
+        except Exception:
+            pass
+
+    def _poll(self):
+        try:
+            while True:
+                cb, res, e = self._results.get_nowait()
+                try:
+                    if e is not None:
+                        if cb:
+                            cb(e)
+                        else:
+                            mb.showerror(APP_NAME, str(e))
+                    elif cb:
+                        cb(res)
+                except tkinter.TclError as te:
+                    if "invalid command name" not in str(te):      # trang đã đóng trước khi việc nền xong -> bỏ qua
+                        log.exception("Callback UI lỗi")
+                except Exception:
+                    log.exception("Callback UI lỗi")
+        except queue.Empty:
+            pass
+        if self.page is not None and hasattr(self.page, "tick"):
+            try:
+                self.page.tick()
+            except Exception:
+                log.exception("tick")
+        if not isinstance(self.page, LogPage):
+            drain_to_history()
+        self.after(100, self._poll)
+
+    def _on_hotkey(self, key):
+        """Phím dừng khẩn cấp (luồng phím tắt): dừng mọi việc đang chạy."""
+        n = jobs.stop_all()
+        log.warning(tr("log_hotkey_stop", key=key, n=n))
+
+    # ------------------------------------------------------------------ cài đặt giao diện
+    def _set_ui_lang(self, label):
+        code = next(k for k, v in LANGUAGES.items() if v == label)
+        if code == self.ctx.settings["ui_lang"]:
+            return
+        self.ctx.settings["ui_lang"] = code
+        self.ctx.save()
+        set_language(code)
+        self.build()
+
+    def _set_appearance(self, label):
+        code = next(a for a in APPEARANCES if tr(f"appearance_{a}") == label)
+        self.ctx.settings["appearance"] = code
+        self.ctx.save()
+        ctk.set_appearance_mode(code)
+
+    def apply_hotkeys(self):
+        self.hotkeys.set_keys([self.ctx.settings["hotkeys"]["stop"]])
+
+    def on_close(self):
+        if jobs.running() and not mb.askyesno(APP_NAME, tr("confirm_quit_running")):
+            return
+        jobs.stop_all()
+        self.hotkeys.stop()
+        self.destroy()

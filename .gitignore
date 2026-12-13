@@ -1,0 +1,8 @@
+data/
+build/
+dist/
+__pycache__/
+build_log.txt
+.venv/
+*.pyc
+uv.lock.bak

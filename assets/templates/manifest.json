@@ -1,0 +1,344 @@
+{
+  "version": 1,
+  "probes": [
+    [
+      "core",
+      "MainScreen"
+    ]
+  ],
+  "features": {
+    "core": {
+      "keys": {
+        "MainScreen": [
+          "Nút có CHỮ luôn thấy ở màn hình chính (vd nút \"Liên minh\" bên phải). Dùng để tự nhận tỉ lệ + ngôn ngữ game. Cần chụp ở cả game tiếng Việt và tiếng Anh.",
+          "A button with TEXT always visible on the main screen (e.g. \"Alliance\" on the right). Used to detect game scale + language. Capture it in both the Vietnamese and the English game."
+        ]
+      }
+    },
+    "boss_hunt": {
+      "keys": {
+        "Step1": [
+          "Kính lúp + \"X:\" cạnh thanh tọa độ (bản đồ thế giới)",
+          "Magnifier + \"X:\" next to the coordinate bar (world map)"
+        ],
+        "Step2": [
+          "Popup nhập tọa độ",
+          "Coordinate input popup"
+        ],
+        "Step3": [
+          "Ô nhập X",
+          "X input field"
+        ],
+        "Step4": [
+          "Ô nhập Y",
+          "Y input field"
+        ],
+        "Step5": [
+          "Nút \"Tiến hành\" trong popup tọa độ",
+          "\"Go\" button in the coordinate popup"
+        ],
+        "Step7": [
+          "Nút Tấn công trên menu boss",
+          "Attack button on the boss menu"
+        ],
+        "Step8": [
+          "Nút Tấn công (đánh solo)",
+          "Attack button (solo)"
+        ],
+        "Step11": [
+          "Nút \"Hành quân\"",
+          "\"March\" button"
+        ],
+        "Step12": [
+          "Popup xác nhận (khi boss mạnh)",
+          "Confirm popup (strong boss)"
+        ],
+        "Step13": [
+          "Nút về bản đồ chính",
+          "Back-to-map button"
+        ],
+        "March1": [
+          "Ô chọn đạo quân 1",
+          "Army slot 1"
+        ],
+        "March2": [
+          "Ô chọn đạo quân 2",
+          "Army slot 2"
+        ],
+        "March3": [
+          "Ô chọn đạo quân 3",
+          "Army slot 3"
+        ],
+        "March4": [
+          "Ô chọn đạo quân 4",
+          "Army slot 4"
+        ],
+        "hq4": [
+          "Icon đồng hồ trên nút Hành quân",
+          "Clock icon on the March button"
+        ],
+        "march_return": [
+          "Icon đạo quân đang về (▶▶)",
+          "Army returning icon (▶▶)"
+        ],
+        "march_recall": [
+          "Icon gọi quân về («)",
+          "Recall icon («)"
+        ],
+        "Back": [
+          "(Không bắt buộc) Nút Quay lại / Đóng của màn hình Hành quân - giúp bot về bản đồ nhanh khi 1 bước lỗi",
+          "(Optional) Back / Close button of the March screen - helps the bot return to the map after a failed step"
+        ]
+      },
+      "optional": [
+        "labels/",
+        "Back",
+        "march_return",
+        "march_recall"
+      ],
+      "prefix_desc": {
+        "labels/": [
+          "Nhãn tên boss trên bản đồ (vòng số level + tên). Chỉ cần cho loại/level bạn đánh. Tên file: <loại>_<level>, vd golem_3",
+          "Boss name label on the map (level badge + name). Only needed for the types/levels you hunt. File name: <type>_<level>, e.g. golem_3"
+        ]
+      }
+    },
+    "viking": {
+      "keys": {
+        "TrieuHoi": [
+          "Nút \"Triệu hồi\" Viking",
+          "Viking \"Summon\" button"
+        ],
+        "VikingMonster": [
+          "Hình Viking trên bản đồ",
+          "Viking on the map"
+        ],
+        "TanCong": [
+          "Nút Tấn công Viking",
+          "Viking Attack button"
+        ],
+        "TanCongAction": [
+          "Nút Tấn công (bước 2)",
+          "Attack button (step 2)"
+        ],
+        "March1": [
+          "Ô đạo quân 1",
+          "Army slot 1"
+        ],
+        "HanhQuan": [
+          "Nút \"Hành quân\"",
+          "\"March\" button"
+        ],
+        "Back": [
+          "Nút quay lại",
+          "Back button"
+        ],
+        "March1/Waiting": [
+          "Ô tướng trống \"+\" (đạo quân chưa về)",
+          "Empty \"+\" general slot (army not back)"
+        ]
+      },
+      "optional": [
+        "March1/Waiting"
+      ]
+    },
+    "daily_vip": {
+      "keys": {
+        "PhanThuong": [
+          "Rương \"Phần thưởng\" theo giờ",
+          "Hourly \"Rewards\" chest"
+        ],
+        "NhanTatCa": [
+          "Nút \"Nhận Tất cả\"",
+          "\"Claim All\" button"
+        ],
+        "VienChinh": [
+          "Rương đỏ \"Viễn Chinh\"",
+          "Red \"Expedition\" chest"
+        ],
+        "Nhan": [
+          "Nút xanh \"Nhận\"",
+          "Green \"Claim\" button"
+        ],
+        "Close": [
+          "Nút đóng popup",
+          "Close popup button"
+        ],
+        "Back": [
+          "Nút quay lại",
+          "Back button"
+        ]
+      },
+      "optional": [
+        "VienChinh",
+        "Nhan",
+        "Back"
+      ]
+    },
+    "rallies": {
+      "keys": {
+        "Thamgia": [
+          "Nút xanh \"Tham gia\"",
+          "Green \"Join\" button"
+        ],
+        "Dathamgia": [
+          "Thẻ xám \"Đã tham gia\"",
+          "Grey \"Joined\" card"
+        ],
+        "Hanhquan": [
+          "Nút \"Hành quân\"",
+          "\"March\" button"
+        ],
+        "Rallies": [
+          "Icon nắm đấm (rally) ở màn hình chính",
+          "Fist (rally) icon on the main screen"
+        ],
+        "Back": [
+          "Nút quay lại",
+          "Back button"
+        ],
+        "TabQuaiVat": [
+          "(Không bắt buộc) Tab \"Chiến Tranh Quái Vật\" - bấm sau khi mở lại màn chiến tranh",
+          "(Optional) \"Monster War\" tab - clicked after reopening the war screen"
+        ]
+      },
+      "optional": [
+        "Rallies",
+        "TabQuaiVat",
+        "Back"
+      ]
+    },
+    "greet": {
+      "keys": {
+        "my-nhan-title": [
+          "Tiêu đề \"Mỹ Nhân\"",
+          "\"Beauty\" title"
+        ],
+        "greet": [
+          "Icon Chào (sẵn sàng)",
+          "Greet icon (ready)"
+        ],
+        "greet7-coutdown": [
+          "Icon Chào đang đếm ngược",
+          "Greet icon counting down"
+        ],
+        "hoan-thanh": [
+          "\"Chào 10/10\" (hoàn thành)",
+          "\"Greet 10/10\" (done)"
+        ],
+        "click-location": [
+          "Chỗ bấm chào",
+          "Greet click spot"
+        ],
+        "Screenshot_2": [
+          "Nút \"Xác nhận\"",
+          "\"Confirm\" button"
+        ],
+        "Screenshot_4": [
+          "\"Độ Dễ Mến đã được nâng cấp!\"",
+          "\"Affinity upgraded!\""
+        ],
+        "Screenshot_5": [
+          "\"Ngài có thể nhận\"",
+          "\"You can claim\""
+        ],
+        "Screenshot_6": [
+          "\"-> Cấp\"",
+          "\"-> Level\""
+        ],
+        "Screenshot_7": [
+          "Ảnh Mỹ Nhân trong popup",
+          "Beauty portrait in the popup"
+        ]
+      },
+      "optional": [
+        "Screenshot_1",
+        "Screenshot_3",
+        "Screenshot_5",
+        "Screenshot_6",
+        "Screenshot_7",
+        "step1",
+        "step2",
+        "greet7"
+      ]
+    },
+    "tavern": {
+      "keys": {
+        "F5": [
+          "Nút \"Làm mới\"",
+          "\"Refresh\" button"
+        ],
+        "His": [
+          "Icon tướng Historic",
+          "Historic general icon"
+        ],
+        "HisGen": [
+          "Bảng tên tướng Historic",
+          "Historic general name plate"
+        ],
+        "Confirm": [
+          "Nút \"Xác nhận\"",
+          "\"Confirm\" button"
+        ],
+        "Cancel": [
+          "Nút \"Hủy\"",
+          "\"Cancel\" button"
+        ],
+        "BuyGenToken": [
+          "Nút mua General Token",
+          "Buy General Token button"
+        ],
+        "Queen": [
+          "Ảnh tướng cần tuyển",
+          "Target general portrait"
+        ]
+      },
+      "optional": [
+        "Epic",
+        "Historic",
+        "Queen",
+        "HisGen"
+      ]
+    },
+    "black_market": {
+      "keys": {
+        "Refresh": [
+          "Nút \"Làm mới\" của Chợ Đen (BẮT BUỘC - dùng để định vị 6 ô hàng)",
+          "Black Market \"Refresh\" button (REQUIRED - used to locate the 6 slots)"
+        ],
+        "BuyConfirm": [
+          "Nút xác nhận trong popup mua",
+          "Confirm button of the buy popup"
+        ],
+        "Market": [
+          "(Không bắt buộc) Icon Chợ ở màn hình thành - để tự mở Chợ Đen",
+          "(Optional) Market icon in the city - to open the Black Market"
+        ],
+        "BlackMarket": [
+          "(Không bắt buộc) Nút vào Chợ Đen",
+          "(Optional) Black Market entry button"
+        ]
+      },
+      "optional": [
+        "items/",
+        "icons/",
+        "Market",
+        "BlackMarket"
+      ],
+      "prefix_desc": {
+        "items/icons/": [
+          "Món muốn mua (ảnh icon món hàng)",
+          "Item to buy (item icon)"
+        ],
+        "items/prices/": [
+          "Giá muốn mua (ảnh ô giá)",
+          "Price to buy at (price badge)"
+        ],
+        "icons/": [
+          "(cũ) icon món hàng",
+          "(old) item icon"
+        ]
+      }
+    }
+  }
+}
