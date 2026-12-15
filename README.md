@@ -66,6 +66,21 @@ Người dùng chỉ cần giải nén zip rồi chạy `LordPilot.exe`. Không 
   log `data/logs/copy_<user>.log`). KHÔNG copy LocalLow / registry (thông tin đăng nhập tài khoản game).
   Từ chối quyền admin -> `cache_skip`, không hỏi lại. Quà VIP / Theo dõi bóng tự mở game thì không copy (không ai bấm UAC).
 
+## Tự cập nhật (0.5.0)
+
+- Repo công khai https://github.com/tronghuan/lordpilot: code + GitHub Release (gói zip) + `remote_config.signed.json`.
+- App đọc cấu hình đã ký (`core/remote.py`, Ed25519, **khoá chung với Quay Tướng** `%USERPROFILE%\.quaytuong\config_signing_key.pem`)
+  từ GitHub raw, dự phòng jsDelivr; mỗi 30 phút + nút Cài đặt -> Kiểm tra cập nhật.
+- `update.min_version` mới hơn bản đang dùng = **bắt buộc**: hộp thoại không đóng được (Cập nhật / Thoát), bot bị dừng.
+  `kill_switch.enabled` = khoá app (chỉ Thoát).
+- `core/updater.py` (chuyển từ Quay Tướng): tải, so SHA-256 + kích thước, thay exe + `_internal`, selftest với thư mục
+  dữ liệu thử riêng, mở bản mới `--post-update` chờ `started_ok.json`, lỗi -> khôi phục bản cũ. Log `_update/update.log`.
+  Thử thật trên bản cài thử: 0.5.0 -> 0.5.1 OK (~25 s), gói sai SHA bị từ chối, bản mới lỗi selftest -> khôi phục.
+- Phát hành: tăng `version.py` -> `build.bat` -> `..\.venv\Scripts\python.exe tools\publish.py --notes-vi "..." --notes-en "..." [--force] --publish`
+  (`--force` = bắt buộc). Khoá khẩn cấp: sửa `kill_switch` trong `remote_config.json` rồi chạy lại publish (không cần build).
+- Chạy selftest để kiểm tra build: `Start-Process dist\LordPilot\LordPilot.exe -ArgumentList --selftest -Wait`
+  (exe dạng cửa sổ: gọi `& exe` thì PowerShell KHÔNG chờ -> dễ đọc nhầm selftest.txt cũ).
+
 ## Mọi màn hình / mọi máy (dùng chung)
 
 - **`core/rescue.py`** - ảnh mẫu không khớp ở tỉ lệ đã học -> 1a) quét dày quanh tỉ lệ đoán theo chiều cao cửa sổ,
