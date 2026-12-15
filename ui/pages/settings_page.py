@@ -132,9 +132,21 @@ class SettingsPage(ctk.CTkFrame):
         # --- giới thiệu
         a = self._section(body, tr("set_about"))
         ctk.CTkLabel(a, text=tr("set_about_text", app=APP_NAME, ver=VERSION), anchor="w", justify="left",
-                     wraplength=880).pack(fill="x", padx=14, pady=(4, 12))
+                     wraplength=880).pack(fill="x", padx=14, pady=(4, 4))
+        self.upd_btn = ctk.CTkButton(a, text="⬆  " + tr("set_check_update"), width=190, command=self._check_update)
+        self.upd_btn.pack(anchor="w", padx=14, pady=(0, 12))
 
         self.autodetect()
+
+    def _check_update(self):
+        self.upd_btn.configure(state="disabled", text=tr("searching"))
+
+        def done():
+            try:
+                self.upd_btn.configure(state="normal", text="⬆  " + tr("set_check_update"))
+            except Exception:
+                pass
+        self.app.check_update_now(done)
 
     def _section(self, parent, text):
         box = W.card(parent)

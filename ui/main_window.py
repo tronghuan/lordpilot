@@ -10,6 +10,7 @@ qua hàng đợi (tkinter không an toàn khi gọi từ luồng khác).
 
 import logging
 import queue
+import sys
 import threading
 import tkinter
 import tkinter.messagebox as mb
@@ -27,10 +28,10 @@ import features.launcher.strings  # noqa: F401
 import features.rallies.strings  # noqa: F401
 import features.tavern.strings  # noqa: F401
 import features.viking.strings  # noqa: F401
-from core import hotkeys, jobs, layout, paths, report, screen_check, telemetry, windows
-from core.i18n import LANGUAGES, set_language, tr
+from core import hotkeys, jobs, layout, paths, remote, report, screen_check, telemetry, updater, windows
+from core.i18n import LANGUAGES, L, set_language, tr
 from features import catalog
-from ui import widgets as W
+from ui import update_ui, widgets as W
 from ui.pages.boss_hunt import BossHuntPage
 from ui.pages.feature_page import FeaturePage
 from ui.pages.black_market_page import BlackMarketPage
@@ -68,6 +69,9 @@ class MainWindow(ctk.CTk):
         self.page_id = "home"
         self.page_kw = {}
         self.nav_buttons = {}
+        self.remote = remote.Remote()
+        self._update_dialog = None
+        self._block_dialog = None
         self.hotkeys = hotkeys.HotkeyWatcher(self._on_hotkey)
         self.hotkeys.set_keys([ctx.settings["hotkeys"]["stop"]])
         self.hotkeys.start()
@@ -84,6 +88,7 @@ class MainWindow(ctk.CTk):
         self.protocol("WM_DELETE_WINDOW", self.on_close)
         self.build()
         self.after(100, self._poll)
+        self.after(800, self._after_start)
         if ctx.settings.get("telemetry") is None:
             self.after(1500, self.ask_consent)
         if bubble.cfg(ctx)["auto_start"]:
@@ -99,6 +104,8 @@ class MainWindow(ctk.CTk):
         head.pack(fill="x")
         ctk.CTkLabel(head, text=f"  {APP_NAME}", font=W.font(20, True)).pack(side="left", padx=8, pady=10)
         ctk.CTkLabel(head, text=f"v{VERSION}", font=W.font(12), text_color=W.MUTED).pack(side="left")
+        self.update_btn = ctk.CTkButton(head, text="", width=150, fg_color="#d97706", hover_color="#b45309",
+                                        command=self.open_update)
 
         self.appearance_menu = ctk.CTkOptionMenu(
             head, width=110, values=[tr(f"appearance_{a}") for a in APPEARANCES], command=self._set_appearance)
@@ -136,6 +143,59 @@ class MainWindow(ctk.CTk):
         ctk.CTkLabel(foot, text=tr("stop_key_hint", key=self.ctx.settings["hotkeys"]["stop"]),
                      font=W.font(12), text_color=W.MUTED).pack(side="right", padx=12)
         self.show(self.page_id, **self.page_kw)
+        self._refresh_update()
+
+    # ------------------------------------------------------------------ cập nhật / khoá từ xa
+    def _after_start(self):
+        update_ui.report_last(self)
+        if "--post-update" in sys.argv:          # trình cập nhật chờ dấu hiệu này để biết bản mới chạy được
+            updater.mark_started()
+        self.remote.start(lambda: self.call_ui(self._refresh_update))
+
+    def _refresh_update(self):
+        """Cấu hình từ xa đổi: khoá khẩn cấp / nút "Có bản mới" / bắt buộc cập nhật."""
+        msg = self.remote.kill_switch()
+        if msg:
+            if self._block_dialog is None or not self._block_dialog.winfo_exists():
+                jobs.stop_all()
+                self._block_dialog = update_ui.BlockDialog(self, msg)
+            return
+        info = self.remote.update_info()
+        try:
+            if info:
+                self.update_btn.configure(text=L(f"⬆  Có bản mới {info['latest']}", f"⬆  New version {info['latest']}"))
+                self.update_btn.pack(side="left", padx=14)
+            else:
+                self.update_btn.pack_forget()
+        except Exception:
+            pass
+        if info and info["force"]:
+            jobs.stop_all()
+            self.open_update()
+
+    def open_update(self):
+        info = self.remote.update_info()
+        if not info:
+            return
+        if self._update_dialog is not None and self._update_dialog.winfo_exists():
+            self._update_dialog.lift()
+            return
+        self._update_dialog = update_ui.UpdateDialog(self, info)
+
+    def check_update_now(self, done=None):
+        """Nút "Kiểm tra cập nhật" ở Cài đặt."""
+        def finish(ok):
+            self._refresh_update()
+            if not ok:
+                mb.showwarning(APP_NAME, L("Không kết nối được máy chủ cập nhật. Thử lại sau.",
+                                           "Could not reach the update server. Try again later."))
+            elif self.remote.update_info():
+                self.open_update()
+            else:
+                mb.showinfo(APP_NAME, L(f"Bạn đang dùng bản mới nhất ({VERSION}).", f"You have the latest version ({VERSION})."))
+            if done:
+                done()
+        self.run_bg(self.remote.fetch_once, finish, lambda e: finish(False))
 
     def _nav(self, parent, page_id, text):
         b = ctk.CTkButton(parent, text=text, anchor="w", height=34, corner_radius=6, font=W.font(14),
@@ -248,7 +308,10 @@ class MainWindow(ctk.CTk):
         self.hotkeys.set_keys([self.ctx.settings["hotkeys"]["stop"]])
 
     def on_close(self):
-        if jobs.running() and not mb.askyesno(APP_NAME, tr("confirm_quit_running")):
+        self.quit_app()
+
+    def quit_app(self, force=False):
+        if not force and jobs.running() and not mb.askyesno(APP_NAME, tr("confirm_quit_running")):
             return
         jobs.stop_all()
         self.hotkeys.stop()

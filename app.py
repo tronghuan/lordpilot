@@ -6,6 +6,7 @@ app.py
     Bản đóng gói:   LordPilot.exe            (xem build.bat)
     Tự kiểm tra:    LordPilot.exe --selftest (ghi data\\logs\\selftest.txt)
     Quà VIP:        LordPilot.exe --daily-vip [--now] [--force]  (lịch Windows gọi hằng ngày)
+    Cập nhật:       LordPilot.exe --apply-update ... / --post-update  (core/updater.py tự gọi)
 """
 
 import os
@@ -17,6 +18,10 @@ import core.dpi  # noqa: E402,F401  (đặt DPI trước khi tạo cửa sổ)
 
 
 def main():
+    if "--apply-update" in sys.argv:          # bản mới (ở _update/new) đang thay thế bản cũ - xem core/updater.py
+        from core import updater
+        updater.apply_main(sys.argv)
+        return
     from core import logs
     logs.setup()
     if "--selftest" in sys.argv:

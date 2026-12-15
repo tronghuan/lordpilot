@@ -39,6 +39,7 @@ register({
                      "passwords, Telegram token.\n\nChange this any time in Settings."),
     "consent_yes": ("Đồng ý", "Allow"),
     "consent_no": ("Không", "No thanks"),
+    "set_check_update": ("Kiểm tra cập nhật", "Check for updates"),
     "sc_button": ("Kiểm tra màn hình", "Screen check"),
     "sc_ok": ("Kiểm tra màn hình: {n} cửa sổ game, không thấy vấn đề (chi tiết trong log).",
               "Screen check: {n} game window(s), no problem found (details in the log)."),
