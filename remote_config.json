@@ -7,16 +7,16 @@
     }
   },
   "update": {
-    "latest_version": "0.5.2",
+    "latest_version": "0.5.3",
     "min_version": "0.5.2",
     "notes": {
-      "vi": "Bản 0.5.2 (bắt buộc): thêm thông báo từ nhà phát triển và nút Nhóm Zalo LordPilot.",
-      "en": "Version 0.5.2 (required): developer announcements and the LordPilot Zalo group button."
+      "vi": "Bản 0.5.3: hướng dẫn mở đầu cho người mới, nút 📖 Hướng dẫn (có ảnh) ở Săn boss, Mở game nhiều tài khoản, Rally, Theo dõi bóng.",
+      "en": "Version 0.5.3: welcome guide for new users, 📖 Guide button (with pictures) on Boss hunt, Multi-account launcher, Rallies, Truce watch."
     },
-    "package_url": "https://github.com/tronghuan/lordpilot/releases/download/v0.5.2/LordPilot-0.5.2.zip",
-    "package_sha256": "122898a3b2395b3f69683f16bfab726cea7873358d59e9eca647826e741197ff",
-    "package_size": 105444393,
-    "download_url": "https://github.com/tronghuan/lordpilot/releases/tag/v0.5.2",
+    "package_url": "https://github.com/tronghuan/lordpilot/releases/download/v0.5.3/LordPilot-0.5.3.zip",
+    "package_sha256": "22d997e2ddf1c531777ff01d6120985fe505cfb855137e422629a140ac1eb844",
+    "package_size": 106983694,
+    "download_url": "https://github.com/tronghuan/lordpilot/releases/tag/v0.5.3",
     "guide_url": "https://github.com/tronghuan/lordpilot/blob/main/huong_dan_cap_nhat.md"
   },
   "links": [
@@ -53,5 +53,10 @@
         "url": "https://zalo.me/g/s6fismkxhc7srmkgywol"
       }
     }
-  ]
+  ],
+  "guides": {
+    "version": 1,
+    "url": "https://raw.githubusercontent.com/tronghuan/lordpilot/main/assets/guides/guides.json",
+    "sha256": "0498c9412228ea313c9ed3a55dabe856111cc5d80737c64dbb80796ad77f309f"
+  }
 }
