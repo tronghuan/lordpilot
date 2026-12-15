@@ -7,16 +7,16 @@
     }
   },
   "update": {
-    "latest_version": "0.5.0",
+    "latest_version": "0.5.1",
     "min_version": "",
     "notes": {
-      "vi": "LordPilot 0.5.0: tự cập nhật (có bản bắt buộc), Theo dõi bóng, tự phóng to cửa sổ game, kiểm tra màn hình + tìm nút dự phòng cho mọi cỡ màn hình, Săn Boss chạy trên mọi màn hình, Mở game nhiều tài khoản (chọn tất cả, thêm nhiều user), Rally một lính.",
-      "en": "LordPilot 0.5.0: self-update (with required updates), truce watch, auto-maximize game windows, screen check + fallback button search for any screen size, boss hunt on any screen, multi-account launcher (select all, bulk add), one-soldier rallies."
+      "vi": "Bản 0.5.1: thử chức năng tự cập nhật (không đổi tính năng so với 0.5.0).",
+      "en": "Version 0.5.1: tests the self-update (no feature changes from 0.5.0)."
     },
-    "package_url": "https://github.com/tronghuan/lordpilot/releases/download/v0.5.0/LordPilot-0.5.0.zip",
-    "package_sha256": "671de8ad8df12468810beac8d382cca8255fec9e6576046e40406de736e0bf5f",
-    "package_size": 105438152,
-    "download_url": "https://github.com/tronghuan/lordpilot/releases/tag/v0.5.0",
+    "package_url": "https://github.com/tronghuan/lordpilot/releases/download/v0.5.1/LordPilot-0.5.1.zip",
+    "package_sha256": "6298079c4083b63a9f4c7ef987e00290f3380004532ed966a2e05e89d15bc8cd",
+    "package_size": 105438336,
+    "download_url": "https://github.com/tronghuan/lordpilot/releases/tag/v0.5.1",
     "guide_url": "https://github.com/tronghuan/lordpilot/blob/main/huong_dan_cap_nhat.md"
   }
 }
