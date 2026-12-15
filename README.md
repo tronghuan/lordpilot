@@ -78,6 +78,9 @@ Người dùng chỉ cần giải nén zip rồi chạy `LordPilot.exe`. Không 
   Thử thật trên bản cài thử: 0.5.0 -> 0.5.1 OK (~25 s), gói sai SHA bị từ chối, bản mới lỗi selftest -> khôi phục.
 - Phát hành: tăng `version.py` -> `build.bat` -> `..\.venv\Scripts\python.exe tools\publish.py --notes-vi "..." --notes-en "..." [--force] --publish`
   (`--force` = bắt buộc). Khoá khẩn cấp: sửa `kill_switch` trong `remote_config.json` rồi chạy lại publish (không cần build).
+- Thông báo / link cộng đồng (0.5.2): `links` (nút cố định trên thanh đầu + Trang chủ, vd Nhóm Zalo LordPilot) và
+  `popups` (once/always, start/end, min/max_version, title/text/image/button) trong `remote_config.json`;
+  đăng bằng `tools\publish.py --config-only --publish` (không cần build). Đã xem lưu ở `data/remote_seen.json`.
 - Chạy selftest để kiểm tra build: `Start-Process dist\LordPilot\LordPilot.exe -ArgumentList --selftest -Wait`
   (exe dạng cửa sổ: gọi `& exe` thì PowerShell KHÔNG chờ -> dễ đọc nhầm selftest.txt cũ).
 
