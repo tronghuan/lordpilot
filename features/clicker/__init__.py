@@ -127,7 +127,7 @@ def stop():
 
 def run(profile, job):
     global current
-    current = {"profile": profile["name"], "round": 0, "step": ""}
+    current = {"profile": profile["name"], "round": 0, "step": "", "steps": len(profile["actions"])}
 
     def sleep(ms):
         if job.wait(max(0, ms) / 1000):

@@ -7,6 +7,9 @@ game đang mở: lần lượt từng cửa sổ, tham gia hết rally có thể
   - hết nút "Tham gia" ở phần đang thấy -> cuộn xuống tìm tiếp; cuối danh sách -> cuộn về đầu
   - màn chiến tranh bị đóng (thấy icon chiến tranh ở màn hình chính) -> nhấn icon mở lại
   - chế độ SvS (tùy chọn): chỉ vào rally của người tổ chức có ảnh trong danh sách (tự chụp)
+  - chỉ đưa 1 lính (mặc định bật): trước "Hành quân" nhấn icon chọn quân tới nhóm "Một Người Lính",
+    nhấn nút đó -> thành "Đặt lại" (icon giữ nguyên) mới hành quân; không được thì không hành quân.
+    Game nhớ lựa chọn nên từ lần 2 thường chỉ kiểm tra, không click
 Nút xanh / xám cùng hình -> phân biệt bằng độ bão hòa màu (xanh ~187, xám ~9).
 """
 
@@ -15,8 +18,9 @@ import os
 import time
 
 import cv2
+import numpy as np
 
-from core import jobs, matcher, paths, windows
+from core import jobs, matcher, ocr, paths, windows
 from core import settings as settings_mod
 from core.i18n import L
 from features.common import Session, Stopped, WindowGone, game_label
@@ -24,7 +28,7 @@ from features.common import Session, Stopped, WindowGone, game_label
 log = logging.getLogger("rallies")
 FEATURE = "rallies"
 JOB_NAME = "rallies"
-DEFAULTS = {"svs": False, "max_marches": 5, "poll": 20, "full_wait": 20}
+DEFAULTS = {"svs": False, "max_marches": 5, "poll": 20, "full_wait": 20, "one_soldier": True}
 RALLIER_DIR = os.path.join(paths.DATA_DIR, "rallies", "ralliers")
 
 JOIN_T, JOINED_T, MARCH_T, BACK_T, ICON_T = 0.75, 0.80, 0.85, 0.85, 0.60
@@ -36,8 +40,21 @@ SCROLL_FROM, SCROLL_TO = (0.334, 0.79), (0.334, 0.49)
 SCROLL_MOVED = 0.05
 MAX_PAGES = 20
 MARCH_TIMEOUT = 3
+# nút "Hành quân" không khớp ảnh mẫu (cỡ cửa sổ / chữ khác) -> dò mọi cỡ -> đọc chữ + kiểm màu nền -> chỉ màu nền
+MARCH_SWEEP_T = 0.78
+MARCH_WORDS = ("hanhquan", "march")
+MARCH_HUE = (9, 25)             # nền vàng cam của nút (đo trên ảnh mẫu: hue 14-19, bão hòa >= 114)
+MARCH_SAT, MARCH_VAL = 100, (80, 235)
+MARCH_ASPECT = (2.2, 4.5)       # rộng / cao (ảnh mẫu 179 x 60)
+MARCH_HEIGHT = (0.025, 0.09)    # cao nút / cao cửa sổ
 RETURN_TIMEOUT = 5
 FAILED_SKIP = 60
+# nhóm chọn quân: ảnh đúng khớp 0.94-1.00, ảnh nhóm khác <= 0.6 -> lấy ảnh khớp nhất, tối thiểu TROOP_T
+TROOP_ICONS = ("quyenluc", "motlinh", "daydu")
+TROOP_BUTTONS = ("quyenluc", "motlinh", "daydu", "datlai")
+TROOP_T = 0.80
+TROOP_MAX_CLICKS = 5
+TROOP_BAND = (20, -70, 340, 70)     # dải tìm nút so với tâm icon (px chuẩn): trái, trên, phải, dưới
 JOINED, FULL, ERROR = "joined", "full", "error"
 
 current = None
@@ -190,7 +207,16 @@ class RallyBot:
         if march is None:
             if self.on_list(1):
                 return FULL
-            s.log.warning(L('Không thấy nút "Hành quân" -> quay lại danh sách.', 'No "March" button -> back to the list.'))
+            march = self.find_march()
+        if march is None:
+            s.log.warning(L('Không thấy nút "Hành quân" (ảnh, chữ, màu nền) -> quay lại danh sách.',
+                            'No "March" button (image, text, colour) -> back to the list.'))
+            s.save_debug("no_march")
+            self.go_back()
+            return ERROR
+        if self.cfg["one_soldier"] and not self.one_soldier():
+            s.log.warning(L('Chưa chọn được "Một Người Lính" -> KHÔNG hành quân, quay lại danh sách.',
+                            'Could not select "One soldier" -> NOT marching, back to the list.'))
             self.go_back()
             return ERROR
         s.click(march, L('"Hành quân"', '"March"'))
@@ -199,6 +225,120 @@ class RallyBot:
         s.log.warning(L("Hành quân xong nhưng chưa về danh sách -> quay lại.", "Marched but not back on the list -> going back."))
         self.go_back()
         return ERROR
+
+    def troop_state(self, screen):
+        """((icon, Match), (nút, Match)) của nhóm chọn quân; nút tìm trong dải bên phải icon."""
+        icon, im = None, None
+        for sweep in ("auto", True):            # không khớp ở tỉ lệ đã nhớ -> dò mọi tỉ lệ
+            for n in TROOP_ICONS:
+                m = self.ctx.vision.find(self.s.gw, screen, FEATURE, "icon-" + n, TROOP_T, sweep=sweep)
+                if m and (im is None or m.score > im.score):
+                    icon, im = n, m
+            if im is not None and im.score >= TROOP_T:
+                break
+        if im is None:
+            return (None, None), (None, None)
+        cx, cy = im.center
+        x0, y0, x1, y1 = (int(v * im.scale) for v in TROOP_BAND)
+        H, W = screen.shape[:2]
+        ox, oy = max(0, cx + x0), max(0, cy + y0)
+        crop = screen[oy:min(H, cy + y1), ox:min(W, cx + x1)]
+        btn, bm = None, None
+        for n in TROOP_BUTTONS:
+            imgs = [img for img, _ref in self.ctx.vision.images(FEATURE, "btn-" + n)]
+            m = matcher.find(crop, imgs, TROOP_T, [im.scale], False) if imgs and crop.size else None
+            if m and (bm is None or m.score > bm.score):
+                btn, bm = n, m
+        if bm:
+            bm.x, bm.y = bm.x + ox, bm.y + oy
+        return (icon, im), (btn, bm)
+
+    def one_soldier(self):
+        """
+        Đưa nhóm chọn quân về "Một Người Lính" (nhấn icon để đổi nhóm), nhấn nút đó -> nút thành
+        "Đặt lại", icon vẫn là Một Người Lính -> True. Đã đúng sẵn (game nhớ) -> không click.
+        """
+        s, pressed = self.s, 0
+        for _ in range(TROOP_MAX_CLICKS + 1):
+            (icon, im), (btn, bm) = self.troop_state(s.shot())
+            if im is None or im.score < TROOP_T:
+                s.log.warning(L(f"Không thấy icon chọn quân (khớp cao nhất {im.score if im else 0:.2f}, cần {TROOP_T}).",
+                                f"Troop preset icon not found (best {im.score if im else 0:.2f}, need {TROOP_T})."))
+                return False
+            if icon != "motlinh":
+                s.click(s.to_screen(im.center), L(f'icon chọn quân (đang là "{icon}") -> đổi nhóm',
+                                                  f'troop preset icon (now "{icon}") -> next group'))
+                continue
+            if btn == "datlai" and bm.score >= TROOP_T:
+                s.log.info(L(f'Đã chọn "Một Người Lính" (nút "Đặt lại" khớp {bm.score:.2f}).',
+                             f'"One soldier" selected ("Reset" button {bm.score:.2f}).'))
+                return True
+            if btn == "motlinh" and bm.score >= TROOP_T and pressed < 2:
+                pressed += 1
+                s.click(s.to_screen(bm.center), L('"Một Người Lính"', '"One soldier"'))
+                continue
+            s.log.warning(L(f'Không thấy nút "Đặt lại" cạnh icon (khớp nhất: {btn} {bm.score if bm else 0:.2f}).',
+                            f'No "Reset" button next to the icon (best: {btn} {bm.score if bm else 0:.2f}).'))
+            return False
+        s.log.warning(L(f"Đã click {TROOP_MAX_CLICKS} lần mà chưa về đúng trạng thái.",
+                        f"{TROOP_MAX_CLICKS} clicks and still not in the right state."))
+        return False
+
+    @staticmethod
+    def march_color(screen):
+        """Mặt nạ điểm ảnh màu nền nút Hành quân (vàng cam)."""
+        hsv = cv2.cvtColor(screen, cv2.COLOR_BGR2HSV)
+        lo = np.array([MARCH_HUE[0], MARCH_SAT, MARCH_VAL[0]], np.uint8)
+        hi = np.array([MARCH_HUE[1], 255, MARCH_VAL[1]], np.uint8)
+        return cv2.inRange(hsv, lo, hi)
+
+    def find_march(self):
+        """
+        Nút "Hành quân" khi ảnh mẫu không khớp ở tỉ lệ đã nhớ. Thử lần lượt:
+          1. ảnh mẫu, dò MỌI tỉ lệ;  2. đọc chữ "Hành quân" / "March" + nền quanh chữ đúng màu nút;
+          3. chỉ màu nền: khối vàng cam đúng hình dạng nút, ở nửa dưới màn hình.
+        Trả về tọa độ màn hình hoặc None.
+        """
+        s = self.s
+        screen = s.shot()
+        H, W = screen.shape[:2]
+        m = self.ctx.vision.find(s.gw, screen, FEATURE, "Hanhquan", MARCH_SWEEP_T, sweep=True)
+        if m and m.score >= MARCH_SWEEP_T:
+            s.log.info(L(f'Thấy nút "Hành quân" khi dò mọi tỉ lệ ({m.score:.2f} ở tỉ lệ {m.scale:.2f}).',
+                         f'"March" found by a full scale sweep ({m.score:.2f} at scale {m.scale:.2f}).'))
+            return s.to_screen(m.center)
+        best = m.score if m else 0.0
+        mask = self.march_color(screen)
+        y0 = H // 2
+        for text, (x, y), _conf in ocr.read(screen[y0:]):
+            if not any(k in ocr.norm(text).replace(" ", "") for k in MARCH_WORDS):    # OCR hay dính chữ: "Hanhquan"
+                continue
+            cy = y + y0
+            bw, bh = int(0.12 * H), int(0.04 * H)
+            box = mask[max(0, cy - bh // 2):cy + bh // 2, max(0, x - bw // 2):x + bw // 2]
+            ratio = float((box > 0).mean()) if box.size else 0.0
+            if ratio >= 0.30:
+                s.log.info(L(f'Thấy nút "Hành quân" bằng chữ "{text}" + màu nền ({ratio:.0%}) (ảnh mẫu chỉ khớp {best:.2f}).',
+                             f'"March" found by its text "{text}" + background colour ({ratio:.0%}) (image only {best:.2f}).'))
+                return s.to_screen((x, cy))
+            s.log.info(L(f'Thấy chữ "{text}" nhưng nền không phải màu nút ({ratio:.0%}) -> bỏ qua.',
+                         f'Text "{text}" found but the background is not the button colour ({ratio:.0%}) -> ignored.'))
+        k = cv2.getStructuringElement(cv2.MORPH_RECT, (max(3, H // 150), max(3, H // 150)))
+        blobs = cv2.morphologyEx(mask[y0:], cv2.MORPH_CLOSE, k)
+        n, _lab, stats, cents = cv2.connectedComponentsWithStats(blobs)
+        cands = []
+        for i in range(1, n):
+            x, y, w, h, area = stats[i]
+            if h and MARCH_ASPECT[0] <= w / h <= MARCH_ASPECT[1] and MARCH_HEIGHT[0] <= h / H <= MARCH_HEIGHT[1]                     and area >= 0.5 * w * h:
+                cands.append((area, (int(cents[i][0]), int(cents[i][1]) + y0)))
+        if cands:
+            area, pos = max(cands)
+            s.log.warning(L(f'Thấy nút "Hành quân" chỉ bằng màu nền (khối vàng cam {pos}, {len(cands)} khối hợp lệ) - kém chắc chắn,'
+                            f' nên chụp lại ảnh mẫu "Hanhquan".',
+                            f'"March" found by background colour only (orange block {pos}, {len(cands)} candidates) - less reliable,'
+                            f' recapture the "Hanhquan" template.'))
+            return s.to_screen(pos)
+        return None
 
     def reopen(self):
         """Thấy icon chiến tranh ở màn hình chính (màn chiến tranh đã bị đóng) -> nhấn mở lại."""

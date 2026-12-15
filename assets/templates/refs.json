@@ -263,6 +263,14 @@
   "boss_hunt/labels/pan_5.png": [
    1920,
    991
+  ],
+  "bubble/detail.png": [
+   2560,
+   1369
+  ],
+  "bubble/no-bubble.png": [
+   2560,
+   1369
   ]
  },
  "en": {
@@ -321,6 +329,30 @@
    1369
   ],
   "black_market/items/prices/gold-1763000.png": [
+   2560,
+   1369
+  ],
+  "tavern/Back.png": [
+   2560,
+   1369
+  ],
+  "bubble/8hours.png": [
+   2560,
+   1369
+  ],
+  "bubble/1day.png": [
+   2560,
+   1369
+  ],
+  "bubble/3days.png": [
+   2560,
+   1369
+  ],
+  "bubble/buff.png": [
+   2560,
+   1369
+  ],
+  "bubble/back.png": [
    2560,
    1369
   ]

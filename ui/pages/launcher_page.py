@@ -1,16 +1,19 @@
 """
 launcher_page.py - Mở game nhiều tài khoản: mỗi dòng 1 user Windows, bật / tắt / mở lại game,
-mở hàng loạt các tài khoản đã chọn (cách nhau vài giây), thêm tài khoản + tạo user Windows.
+mở hàng loạt các tài khoản đã chọn (cách nhau vài giây), tắt mọi game, thêm tài khoản + tạo user Windows,
+thêm nhiều user Windows có sẵn 1 lần (mật khẩu chung, app thử đăng nhập để báo mật khẩu sai).
 """
 
+import collections
 import logging
+import re
 import time
 import tkinter.messagebox as mb
 
 import customtkinter as ctk
 
 import features.launcher as lc
-from core import jobs
+from core import jobs, windows
 from core.i18n import tr
 from ui import widgets as W
 from version import APP_NAME
@@ -50,9 +53,21 @@ class LauncherPage(ctk.CTkFrame):
                       command=self.close_selected).pack(side="left", padx=6)
         self.stop_btn = ctk.CTkButton(bar, text=tr("lc_stop_batch"), width=120, fg_color="gray40", command=self.stop_batch)
         self.stop_btn.pack(side="left")
+        self.close_all_btn = ctk.CTkButton(bar, text="✖  " + tr("lc_close_all"), width=140, fg_color="gray40",
+                                           hover_color=W.RED_HOVER, command=self.close_all)
+        self.close_all_btn.pack(side="left", padx=6)
         ctk.CTkButton(bar, text="＋  " + tr("lc_add"), width=150, command=lambda: AccountDialog(self, None, self._saved)).pack(side="right")
-        self.status = ctk.CTkLabel(self, text="", font=W.font(12), text_color=W.MUTED, anchor="w")
-        self.status.pack(fill="x", pady=(6, 2))
+        ctk.CTkButton(bar, text="＋＋  " + tr("lc_bulk"), width=120,
+                      command=lambda: BulkDialog(self, self._bulk_saved)).pack(side="right", padx=6)
+        line = ctk.CTkFrame(self, fg_color="transparent")
+        line.pack(fill="x", pady=(6, 2))
+        self.all_var = ctk.BooleanVar(value=False)
+        ctk.CTkCheckBox(line, text=tr("lc_select_all"), variable=self.all_var, width=24,
+                        command=self._select_all).pack(side="left", padx=(8, 12))
+        self.count = ctk.CTkLabel(line, text="", font=W.font(12, True))
+        self.count.pack(side="left", padx=(0, 12))
+        self.status = ctk.CTkLabel(line, text="", font=W.font(12), text_color=W.MUTED, anchor="w")
+        self.status.pack(side="left", fill="x", expand=True)
 
         self.list = ctk.CTkScrollableFrame(self, fg_color=W.CARD, corner_radius=10)
         self.list.pack(fill="both", expand=True)
@@ -73,9 +88,10 @@ class LauncherPage(ctk.CTkFrame):
             ctk.CTkLabel(self.list, text=name, anchor="w", width=210, font=W.font(13, True)).grid(row=i, column=1, sticky="w")
             st = ctk.CTkLabel(self.list, text="", width=96, corner_radius=6, text_color="white", font=W.font(12))
             st.grid(row=i, column=2, padx=6)
-            pw = "" if me else ("🔑" if acc.get("pw") else "⚠ " + tr("lc_no_pw"))
+            bad = not me and (not acc.get("pw") or acc.get("pw_bad"))
+            pw = "" if me else (tr("lc_pw_wrong") if acc.get("pw_bad") else "🔑" if acc.get("pw") else "⚠ " + tr("lc_no_pw"))
             ctk.CTkLabel(self.list, text=pw, width=150, anchor="w", font=W.font(12),
-                         text_color=W.MUTED if acc.get("pw") or me else W.AMBER).grid(row=i, column=3, sticky="w")
+                         text_color=W.AMBER if bad else W.MUTED).grid(row=i, column=3, sticky="w")
             ctk.CTkLabel(self.list, text=acc.get("note", ""), anchor="w", width=200, font=W.font(12),
                          text_color=W.MUTED).grid(row=i, column=4, sticky="w", padx=(8, 0))
             btns = {}
@@ -90,27 +106,41 @@ class LauncherPage(ctk.CTkFrame):
                               command=lambda a=acc: AccountDialog(self, a, self._saved)).grid(row=i, column=8, padx=2)
                 ctk.CTkButton(self.list, text="🗑", width=32, height=28, fg_color="gray40",
                               command=lambda a=acc: self.delete(a)).grid(row=i, column=9, padx=(2, 8))
-            self._rows[acc["id"]] = (acc, st, btns)
+            self._rows[acc["id"]] = (acc, st, btns, sel)
         self.list.grid_columnconfigure(4, weight=1)
+        self.all_var.set(all(r[0].get("selected", True) for r in self._rows.values()))
         self._paint(running)
 
     def _paint(self, running=None):
         running = lc.running_users() if running is None else running
         busy = bool(jobs.running(lc.JOB_NAME))
-        for acc, st, btns in self._rows.values():
+        on_count = 0
+        for acc, st, btns, _sel in self._rows.values():
             on = lc.is_running(acc, running)
+            on_count += on
             st.configure(text=tr("lc_running") if on else tr("lc_off"), fg_color=W.GREEN if on else "gray45")
             btns["lc_open"].configure(state="disabled" if on or busy else "normal")
             btns["lc_close"].configure(state="normal" if on and not busy else "disabled")
             btns["lc_restart"].configure(state="disabled" if busy else "normal")
         self.open_btn.configure(state="disabled" if busy else "normal")
         self.stop_btn.configure(state="normal" if busy else "disabled")
-        inst = self.ctx.install or self.ctx.refresh_install()
+        self.close_all_btn.configure(state="disabled" if busy or not running else "normal")
+        self.count.configure(text=tr("lc_running_count", on=on_count, n=len(self._rows)),
+                             text_color=W.GREEN if on_count else W.MUTED)
+        inst =self.ctx.install or self.ctx.refresh_install()
         self.exe_label.configure(text=tr("lc_exe", path=inst.exe) if inst else tr("lc_no_exe"),
                                  text_color=W.MUTED if inst else W.RED)
 
     def _select(self, acc, var):
         acc["selected"] = bool(var.get())
+        self.all_var.set(all(r[0].get("selected", True) for r in self._rows.values()))
+        self.ctx.save()
+
+    def _select_all(self):
+        on = bool(self.all_var.get())
+        for acc, _st, _btns, sel in self._rows.values():
+            acc["selected"] = on
+            sel.set(on)
         self.ctx.save()
 
     def _save_delay(self):
@@ -127,6 +157,15 @@ class LauncherPage(ctk.CTkFrame):
             self.cfg["accounts"].append(acc)
         self.ctx.save()
         self.build_rows()
+
+    def _bulk_saved(self, accs, bad):
+        self.cfg["accounts"].extend(accs)
+        self.ctx.save()
+        self.build_rows()
+        msg = tr("lc_bulk_done", n=len(accs))
+        self.status.configure(text=msg)
+        if bad:
+            mb.showwarning(APP_NAME, msg + "\n\n" + tr("lc_bulk_bad") + "\n" + "\n".join(f"• {u}: {why}" for u, why in bad))
 
     def delete(self, acc):
         if mb.askyesno(APP_NAME, tr("lc_delete", user=acc["user"])):
@@ -158,15 +197,43 @@ class LauncherPage(ctk.CTkFrame):
 
     def _launch(self, inst, acc):
         try:
+            if lc.COPY_GAME_DATA:
+                self._prepare(acc)
             pid = lc.launch(inst, acc)
+            if acc.pop("pw_bad", None):
+                self.app.call_ui(lambda: (self.ctx.save(), self.build_rows()))
             log.info(tr("lc_log_opened", user=acc["user"], pid=pid))
             return True
         except OSError as e:
             code = e.args[0] if e.args else 0
             msg = tr("lc_err_logon") if code == 1326 else str(e)
+            if code == 1326 and not lc.is_me(acc["user"]):
+                acc["pw_bad"] = True
+                self.app.call_ui(lambda: (self.ctx.save(), self.build_rows()))
             log.warning(tr("lc_log_open_fail", user=acc["user"], err=msg))
             self.app.call_ui(lambda: self.status.configure(text=tr("lc_log_open_fail", user=acc["user"], err=msg)))
             return False
+
+    def _prepare(self, acc):
+        """User khác mở lần đầu: tạo profile + copy tài nguyên game của user hiện tại sang (hiện % tiến độ)."""
+        if lc.is_me(acc["user"]) or not lc.unprotect(acc.get("pw", "")):
+            return
+        if lc.profile_dir(acc["user"]) and (acc.get("cache_skip") or not lc.needs_cache(acc["user"])):
+            return
+        user = acc["user"]
+        self.app.call_ui(lambda: self.status.configure(text=tr("lc_preparing", user=user)))
+
+        def progress(done, total):
+            text = tr("lc_copying", user=user, pct=done * 100 // max(total, 1),
+                      done=f"{done / 2**30:.1f}", total=f"{total / 2**30:.1f}")
+            self.app.call_ui(lambda: self.status.configure(text=text))
+
+        skip = acc.get("cache_skip")
+        why = lc.prepare(acc, progress)
+        if acc.get("cache_skip") != skip:
+            self.app.call_ui(self.ctx.save)
+        if why:
+            self.app.call_ui(lambda: self.status.configure(text=tr("lc_copy_fail", user=user, why=why)))
 
     def open_one(self, acc):
         inst = self._install()
@@ -230,6 +297,22 @@ class LauncherPage(ctk.CTkFrame):
                 self._close(acc)
 
         self._run(tr("lc_closing", user=", ".join(a["user"] for a in todo)), work)
+
+    def close_all(self):
+        n = len(windows.game_processes())
+        if not n:
+            self.status.configure(text=tr("lc_none_running"))
+            return
+        if not mb.askyesno(APP_NAME, tr("lc_close_all_confirm", n=n)):
+            return
+
+        def work(job):
+            done, failed = lc.close_all()
+            msg = tr("lc_closed_all", n=done) + (" " + tr("lc_close_admin") if failed else "")
+            log.info(msg)
+            self.app.call_ui(lambda: self.status.configure(text=msg))
+
+        self._run(tr("lc_closing", user="*"), work)
 
     def stop_batch(self):
         for j in jobs.running(lc.JOB_NAME):
@@ -302,16 +385,120 @@ class AccountDialog(ctk.CTkToplevel):
             else:
                 mb.showerror(APP_NAME, tr("lc_create_fail"), parent=self)
 
-        self.app.run_bg(lambda: lc.create_windows_user(name, pw), done,
+        def work():
+            if not lc.create_windows_user(name, pw):
+                return False
+            try:
+                lc.ensure_profile(name, pw)          # tạo luôn C:\Users\<user> như lần đăng nhập đầu
+            except OSError as e:
+                log.warning(f"[{name}] profile: {e}")
+            return True
+
+        self.app.run_bg(work, done,
                         lambda e: (self._check(), mb.showerror(APP_NAME, f"{tr('lc_create_fail')}\n{e}", parent=self)))
 
     def _save(self):
-        name = self.user.get().strip()
+        name, pw = self.user.get().strip(), self.pw.get()
         if not name:
             return
+        if pw and lc.user_exists(name):
+            ok, why = lc.check_password(name, pw)
+            if ok is False and not mb.askyesno(APP_NAME, tr("lc_pw_bad_save", user=name, why=why), parent=self):
+                return
         if self.acc is None:
-            self.on_save(lc.new_account(name, self.pw.get(), self.note.get().strip()), True)
+            self.on_save(lc.new_account(name, pw, self.note.get().strip()), True)
         else:
-            self.acc.update(user=name, pw=lc.protect(self.pw.get()), note=self.note.get().strip())
+            self.acc.update(user=name, pw=lc.protect(pw), note=self.note.get().strip())
+            self.acc.pop("pw_bad", None)
             self.on_save(self.acc, False)
         self.destroy()
+
+
+class BulkDialog(ctk.CTkToplevel):
+    """Thêm nhiều tài khoản 1 lần từ các user Windows có sẵn trên máy, dùng chung 1 mật khẩu."""
+
+    def __init__(self, master, on_save):
+        super().__init__(master)
+        self.title(tr("lc_bulk_title"))
+        self.geometry("520x560")
+        self.on_save, self.app, self.ctx = on_save, master.app, master.ctx
+        have = {a["user"].lower() for a in lc.all_rows(self.ctx)}
+        users = [u for u in lc.local_users() if u.lower() not in have]
+        pad = {"padx": 16, "pady": (10, 0), "anchor": "w"}
+        ctk.CTkLabel(self, text=tr("lc_bulk_hint") if users else tr("lc_bulk_none"), font=W.font(12),
+                     wraplength=480, justify="left").pack(**pad)
+        bottom = ctk.CTkFrame(self, fg_color="transparent")
+        bottom.pack(fill="x", side="bottom", padx=16, pady=14)
+        self.add_btn = ctk.CTkButton(bottom, text="", width=170, fg_color=W.GREEN, hover_color=W.GREEN_HOVER,
+                                     command=self._add)
+        self.add_btn.pack(side="right")
+        ctk.CTkButton(bottom, text=tr("cancel"), width=90, fg_color="gray40", command=self.destroy).pack(side="right", padx=8)
+        self.msg = ctk.CTkLabel(bottom, text="", font=W.font(12), text_color=W.MUTED)
+        self.msg.pack(side="left")
+        self.pw = ctk.StringVar()
+        self.all_var = ctk.BooleanVar(value=False)
+        if users:
+            box = ctk.CTkFrame(self, fg_color="transparent")
+            box.pack(fill="x", side="bottom", padx=16)
+            ctk.CTkLabel(box, text=tr("lc_bulk_pw"), font=W.font(13, True)).pack(anchor="w")
+            ctk.CTkEntry(box, textvariable=self.pw, width=300, show="•").pack(anchor="w", pady=(2, 0))
+            ctk.CTkCheckBox(self, text=tr("lc_select_all"), variable=self.all_var,
+                            command=self._toggle_all).pack(**pad)
+        lst = ctk.CTkScrollableFrame(self, fg_color=W.CARD, corner_radius=10)
+        lst.pack(fill="both", expand=True, padx=16, pady=(6, 10))
+        guess = self.guess(users)
+        self.vars = []
+        for u in users:
+            v = ctk.BooleanVar(value=u in guess)
+            ctk.CTkCheckBox(lst, text=u, variable=v, command=self._count).pack(anchor="w", padx=8, pady=3)
+            self.vars.append((u, v))
+        self._count()
+        self.transient(master)
+        self.after(50, self.grab_set)
+
+    @staticmethod
+    def guess(users):
+        """Đoán sẵn các user làm game: cùng tên gốc với ít nhất 1 user khác (kenvin.no1, kenvin.no2…)."""
+        stem = {u: re.sub(r"\d+$", "", u).lower() for u in users}
+        n = collections.Counter(stem.values())
+        return {u for u in users if n[stem[u]] >= 2 and stem[u] != u.lower()}
+
+    def _toggle_all(self):
+        for _u, v in self.vars:
+            v.set(self.all_var.get())
+        self._count()
+
+    def _count(self):
+        n = sum(v.get() for _u, v in self.vars)
+        self.add_btn.configure(text=tr("lc_bulk_add", n=n), state="normal" if n else "disabled")
+        self.all_var.set(bool(self.vars) and n == len(self.vars))
+
+    def _add(self):
+        picked = [u for u, v in self.vars if v.get()]
+        pw = self.pw.get()
+        if not picked:
+            return
+        self.add_btn.configure(state="disabled")
+        self.msg.configure(text=tr("lc_checking"))
+
+        def work():
+            bad = []
+            if pw:
+                for u in picked:
+                    ok, why = lc.check_password(u, pw)
+                    if ok is False:
+                        bad.append((u, why))
+            return bad
+
+        def done(bad):
+            wrong = {u for u, _why in bad}
+            accs = []
+            for u in picked:
+                a = lc.new_account(u, pw)
+                if u in wrong:
+                    a["pw_bad"] = True
+                accs.append(a)
+            self.destroy()
+            self.on_save(accs, bad)
+
+        self.app.run_bg(work, done, lambda e: (self.msg.configure(text=str(e)), self._count()))

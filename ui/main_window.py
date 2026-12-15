@@ -18,6 +18,8 @@ import customtkinter as ctk
 
 import features.boss_hunt.strings  # noqa: F401  (đăng ký chữ của các tính năng)
 import features.black_market.strings  # noqa: F401
+import features.bubble as bubble
+import features.bubble.strings  # noqa: F401
 import features.clicker.strings  # noqa: F401
 import features.daily_vip.strings  # noqa: F401
 import features.greet.strings  # noqa: F401
@@ -25,13 +27,14 @@ import features.launcher.strings  # noqa: F401
 import features.rallies.strings  # noqa: F401
 import features.tavern.strings  # noqa: F401
 import features.viking.strings  # noqa: F401
-from core import hotkeys, jobs, paths
+from core import hotkeys, jobs, layout, paths, report, screen_check, telemetry, windows
 from core.i18n import LANGUAGES, set_language, tr
 from features import catalog
 from ui import widgets as W
 from ui.pages.boss_hunt import BossHuntPage
 from ui.pages.feature_page import FeaturePage
 from ui.pages.black_market_page import BlackMarketPage
+from ui.pages.bubble_page import BubblePage
 from ui.pages.clicker_page import ClickerPage
 from ui.pages.daily_vip_page import DailyVipPage
 from ui.pages.greet_page import GreetPage
@@ -50,7 +53,7 @@ log = logging.getLogger(__name__)
 APPEARANCES = ("system", "dark", "light")
 PAGES = {"feature:viking": VikingPage, "feature:daily_vip": DailyVipPage, "feature:rallies": RalliesPage,
          "feature:greet": GreetPage, "feature:tavern": TavernPage, "feature:black_market": BlackMarketPage,
-         "feature:clicker": ClickerPage}
+         "feature:clicker": ClickerPage, "feature:bubble": BubblePage}
 
 
 class MainWindow(ctk.CTk):
@@ -68,6 +71,10 @@ class MainWindow(ctk.CTk):
         self.hotkeys = hotkeys.HotkeyWatcher(self._on_hotkey)
         self.hotkeys.set_keys([ctx.settings["hotkeys"]["stop"]])
         self.hotkeys.start()
+        report.install(ctx)
+        telemetry.install(ctx)
+        layout.install(ctx)
+        screen_check.install(ctx)
         try:
             self.iconbitmap(paths.ICON_FILE)
         except Exception:
@@ -77,6 +84,10 @@ class MainWindow(ctk.CTk):
         self.protocol("WM_DELETE_WINDOW", self.on_close)
         self.build()
         self.after(100, self._poll)
+        if ctx.settings.get("telemetry") is None:
+            self.after(1500, self.ask_consent)
+        if bubble.cfg(ctx)["auto_start"]:
+            self.after(3000, lambda: (windows.find_windows() or bubble.cfg(ctx)["auto_open"]) and bubble.start(ctx))
 
     # ------------------------------------------------------------------ khung
     def build(self):
@@ -139,6 +150,7 @@ class MainWindow(ctk.CTk):
         for w in self.content.winfo_children():
             w.destroy()
         self.page_id, self.page_kw = page_id, kw
+        telemetry.page(page_id)
         for pid, b in self.nav_buttons.items():
             b.configure(fg_color=("gray78", "gray28") if pid == page_id else "transparent")
         self.page = None          # trang mới lỗi khi dựng -> không gọi tick() vào trang cũ đã huỷ
@@ -201,6 +213,7 @@ class MainWindow(ctk.CTk):
                     log.exception("Callback UI lỗi")
         except queue.Empty:
             pass
+        layout.watch()
         if self.page is not None and hasattr(self.page, "tick"):
             try:
                 self.page.tick()
@@ -239,4 +252,29 @@ class MainWindow(ctk.CTk):
             return
         jobs.stop_all()
         self.hotkeys.stop()
+        telemetry.app_close()
+        t = threading.Thread(target=telemetry.flush, kwargs={"timeout": 5}, daemon=True)
+        t.start()
+        t.join(6)
         self.destroy()
+
+    def ask_consent(self):
+        """Lần đầu mở app: hỏi có gửi thống kê ẩn danh không (đổi lại được ở Cài đặt)."""
+        win = ctk.CTkToplevel(self)
+        win.title(APP_NAME)
+        win.transient(self)
+        win.resizable(False, False)
+
+        def answer(ok):
+            telemetry.set_consent(ok)
+            win.destroy()
+        win.protocol("WM_DELETE_WINDOW", lambda: answer(False))
+        ctk.CTkLabel(win, text=tr("consent_title", app=APP_NAME), font=W.font(18, True)).pack(padx=20, pady=(18, 8))
+        ctk.CTkLabel(win, text=tr("consent_text"), wraplength=560, justify="left", anchor="w").pack(padx=20, pady=6, fill="x")
+        bar = ctk.CTkFrame(win, fg_color="transparent")
+        bar.pack(pady=(8, 18))
+        ctk.CTkButton(bar, text=tr("consent_yes"), fg_color="#16a34a", hover_color="#15803d", width=140,
+                      command=lambda: answer(True)).pack(side="left", padx=6)
+        ctk.CTkButton(bar, text=tr("consent_no"), fg_color="gray40", hover_color="gray30", width=140,
+                      command=lambda: answer(False)).pack(side="left", padx=6)
+        win.after(50, win.grab_set)

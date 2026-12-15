@@ -4,7 +4,8 @@ Quay tướng ở Quán rượu (Tuyển mộ Tướng) tới khi tuyển đủ 
 Mỗi vòng:
   1. Chụp bảng Tuyển mộ, tìm icon tướng Historic, đọc tên bên cạnh (OCR).
      * tướng cần tuyển (chưa đủ số) -> tự mua: Hủy -> bấm ảnh tướng -> "Buy General Token"
-       (tắt tự mua -> dừng, báo để tuyển tay)
+       (tắt tự mua -> dừng, báo để tuyển tay). Mua xong game về bảng nhưng tướng vẫn hiện ("Recruited")
+       -> lần sau coi như tướng khác. Trang tướng không có nút Buy (đã tuyển) -> bấm X (Back) về bảng.
      * tướng khác -> có "Xác nhận" thì bấm; chưa có thì bấm Làm mới 1 lần cho popup hiện rồi bấm
      Không có Historic mà có "Xác nhận" (tướng Epic) -> bấm Xác nhận.
   2. Không có gì -> bấm Làm mới `burst` lần liên tiếp. Bảng có tướng Historic/Epic thì game hiện
@@ -22,7 +23,7 @@ import unicodedata
 
 import cv2
 
-from core import capture, input as inp, jobs, matcher, notify, ocr, paths, windows
+from core import capture, input as inp, jobs, matcher, notify, ocr, paths, rescue, windows
 from core import settings as settings_mod
 from core.i18n import L
 from core.settings import read_json, write_json
@@ -125,6 +126,9 @@ class TavernBot:
         self.t0 = time.time()
         self.status = ""
         self.last_report = time.time()
+        self.bought = None            # tướng trên bảng hiện tại đã tuyển rồi (bỏ qua tới lần làm mới sau)
+        self.run_recruited = []       # tướng tuyển được trong lượt chạy này (thống kê)
+        self.end_kind = None
 
     # ------------------------------------------------------------------ tiện ích
     def th(self, key):
@@ -228,6 +232,10 @@ class TavernBot:
         while True:
             screen = self.shot()
             m = self.vision.find(self.gw, screen, FEATURE, "F5", self.th("refresh"))
+            if not m or m.score < self.th("refresh"):
+                # màn hình / DPI khác -> dò lại tỉ lệ (nút Làm mới là mốc: các vùng khác tính theo nó)
+                _pos, mm = rescue.find(self.vision, self.gw, screen, FEATURE, "F5", self.th("refresh"), log, text=False)
+                m = mm or m
             if m and m.score >= self.th("refresh"):
                 self.f5 = m
                 log.info(L(f"Thấy nút Làm mới (khớp {m.score:.2f}, tỉ lệ {m.scale:.2f}).",
@@ -310,6 +318,12 @@ class TavernBot:
         self.sleep(1.0)
         pos = self.wait_for("BuyGenToken", 5, full=True)
         if pos is None:
+            if self.back_to_panel():
+                log.info(L(f"{name} trên bảng này đã tuyển rồi (không còn nút Buy) -> bỏ qua.",
+                           f"{name} on this panel is already recruited (no Buy button) -> skipped."))
+                self.bought = name
+                self.add_history(name, "already")
+                return
             self.add_history(name, "found", found_shot)
             raise Halt(L("Không thấy nút Buy General Token.", "No Buy General Token button."), "found", found_shot)
         self.click_client(pos, "Buy General Token")
@@ -322,6 +336,7 @@ class TavernBot:
                        shot=shot)
         got = self.state["recruited"]
         got[name] = got.get(name, 0) + 1
+        self.run_recruited.append(name)
         save_state(self.state)
         self.add_history(name, "recruit", shot)
         msg = L(f"✅ Đã tuyển {name} ({got[name]}/{need})", f"✅ Recruited {name} ({got[name]}/{need})")
@@ -329,9 +344,24 @@ class TavernBot:
         notify.send(self.ctx.settings, msg + "\n" + self.summary(), shot, "good")
         if not self.remaining():
             raise Halt(L("Đã tuyển đủ mọi tướng cần.", "All target generals recruited."), "done", shot)
+        self.bought = name
         self.f5 = None
         self.window()
+        if not self.back_to_panel():
+            self.locate_f5(timeout=5)
+
+    def back_to_panel(self):
+        """Đang ở trang chi tiết tướng (có nút X) -> bấm X về bảng Tuyển mộ. True nếu đã bấm."""
+        screen = self.shot()
+        m = self.vision.find(self.gw, screen, FEATURE, "Back", self.th("recruit"))
+        if not m or m.score < self.th("recruit"):
+            return False
+        log.info(L(f"Bấm X (Back) về bảng Tuyển mộ (khớp {m.score:.2f}).", f"Clicking X (Back) to the recruit panel (match {m.score:.2f})."))
+        self.click_client(m.center, "Back")
+        self.sleep(1.0)
+        self.f5 = None
         self.locate_f5(timeout=5)
+        return True
 
     # ------------------------------------------------------------------ 1 vòng
     def step(self):
@@ -347,7 +377,9 @@ class TavernBot:
         sim = self.th("name")
         for text in names:
             hit = name_matches(text, self.remaining(), sim)
-            if hit:
+            if hit and hit == self.bought:
+                log.info(L(f"{hit} trên bảng đã tuyển rồi -> làm mới.", f"{hit} on the panel is already recruited -> refresh."))
+            elif hit:
                 shot = self.save_shot(screen, "found")
                 log.info(L(f"🎯 Gặp tướng cần tuyển: {hit} ({text!r})", f"🎯 Target general: {hit} ({text!r})"))
                 self.recruit(hit, shot)
@@ -361,6 +393,7 @@ class TavernBot:
                 self.click_client(self.f5_center(), "Refresh")
                 cpos = self.wait_confirm()
                 if cpos is None:
+                    self.bought = None
                     self.refreshes += 1
                     self.skipped += 1
                     self.add_history(label, "skip_noconfirm")
@@ -368,6 +401,7 @@ class TavernBot:
                     return
             self.skipped += 1
             self.refreshes += 1
+            self.bought = None
             log.info(L(f"Bỏ qua {label} (đã bỏ {self.skipped}, làm mới {self.refreshes})",
                        f"Skipping {label} (skipped {self.skipped}, refreshes {self.refreshes})"))
             self.add_history(label, "skip")
@@ -394,6 +428,7 @@ class TavernBot:
         for _ in range(max(1, int(self.cfg["burst"]))):
             self.click_client(self.f5_center(), "Refresh", move=0.02)
             self.refreshes += 1
+            self.bought = None
             self.sleep(gap)
             if limit and self.gems() >= limit:
                 break
@@ -438,6 +473,7 @@ class TavernBot:
                 self._report()
         except Halt as h:
             reason, kind, shot = h.text, h.kind, h.shot
+            self.end_kind = kind
         except (Stopped, WindowGone):
             pass
         except Exception as e:

@@ -18,7 +18,7 @@ import time
 
 import cv2
 
-from core import capture, input as inp, matcher, ocr, windows
+from core import capture, input as inp, matcher, ocr, rescue, windows
 from core.i18n import L
 from core.vision import DEFAULT_REF_H
 from features.boss_hunt import catalog
@@ -45,6 +45,15 @@ ARMY_STATE_CONF = 0.80
 MARCH_PANEL = (600, 650)         # bảng "Hành quân" góc trên-trái (px ở cửa sổ chuẩn)
 MARCH_HEADER = (0, 120, 320, 190)  # dòng tiêu đề "Hành quân 2/5" (x0, y0, x1, y1 ở cửa sổ chuẩn)
 COUNT_RE = re.compile(r"(\d+)\s*/\s*(\d+)")
+LABEL_WIDE = (0.45, 1.80)        # chưa khớp nhãn nào ở cửa sổ này -> dò rộng (zoom lạ / màn hình khác)
+
+# Ảnh mẫu không khớp ở tỉ lệ đã học -> core/rescue.py (dò lại tỉ lệ, chữ + màu nút).
+FAIL_SHOT_EVERY = 600            # lưu ảnh chụp lỗi mỗi bước tối đa 1 lần / bấy nhiêu giây
+OCR_AREA = {                     # vùng đọc chữ của nút (y0, y1, x0, x1 theo tỉ lệ cửa sổ)
+    "Step5": (0.30, 0.90, 0.20, 0.80),
+    "Step11": (0.50, 1.00, 0.20, 1.00),
+    "Step12": (0.25, 0.90, 0.15, 0.85),
+}
 
 # kết quả đánh 1 boss
 SENT, GONE, FAILED, BUSY = "sent", "gone", "failed", "busy"
@@ -110,6 +119,10 @@ class GameClient:
         self.popup = None            # (tâm Step2 trên màn hình, tỉ lệ hoặc None, chỉ số ảnh)
         self._warned = set()
         self._inner = {}
+        self._rescued = {}           # (ảnh, kích thước cửa sổ) -> lần dò lại gần nhất
+        self._fail_shots = {}
+        self.army_scales = {}        # (đạo, Ready/Waiting) -> tỉ lệ đã khớp
+        self.label_zoom = None       # tỉ lệ nhãn boss / tỉ lệ giao diện đã khớp ở cửa sổ này
 
     # ------------------------------------------------------------------ cơ bản
     def _check(self):
@@ -159,7 +172,7 @@ class GameClient:
         return (m if m and m.score >= thresh else None), best, screen
 
     def find(self, name, attempts=3, delay=0.8, thresh=None, quiet=False):
-        """Tọa độ màn hình của ảnh mẫu (thử vài lần chờ UI), None nếu không thấy."""
+        """Tọa độ màn hình của ảnh mẫu (thử vài lần chờ UI, rồi dò lại theo tầng), None nếu không thấy."""
         thresh = self._thresh(name) if thresh is None else thresh
         best = 0.0
         for i in range(attempts):
@@ -169,10 +182,45 @@ class GameClient:
                 return self.vision.to_screen(self.gw, m)
             if i + 1 < attempts:
                 self.sleep(delay)
+        pos, _m = self.rescue(name, thresh, best)
+        if pos:
+            return pos
         if not quiet:
             self.log.warning(L(f"Không thấy {desc(name)} (khớp cao nhất {best:.2f}, cần {thresh}).",
                                f"{desc(name)} not found (best match {best:.2f}, need {thresh})."))
+            self.save_fail(name)
         return None
+
+    def expected_scale(self, ref_h=None):
+        """Tỉ lệ ảnh mẫu đoán theo chiều cao cửa sổ (chưa tính hệ số đã học)."""
+        return self.gw.height / (ref_h or DEFAULT_REF_H)
+
+    def rescue(self, name, thresh, best=0.0):
+        """
+        Ảnh mẫu không khớp ở tỉ lệ đã học -> core/rescue.py: dò lại tỉ lệ, rồi chữ + màu nút (vùng OCR_AREA).
+        Trả về (tọa độ màn hình, Match hoặc None); không thấy -> (None, None).
+        """
+        pos, m = rescue.find(self.vision, self.gw, self.shot, FEATURE, name, thresh, self.log, OCR_AREA.get(name))
+        if pos is None:
+            return None, None
+        return (self.gw.left + int(pos[0]), self.gw.top + int(pos[1])), m
+
+    def save_fail(self, what, screen=None):
+        """Lưu ảnh chụp khi 1 bước lỗi (mỗi bước tối đa 1 lần / FAIL_SHOT_EVERY giây) để xem lại / gửi đi."""
+        if time.time() - self._fail_shots.get(what, 0.0) < FAIL_SHOT_EVERY:
+            return None
+        self._fail_shots[what] = time.time()
+        try:
+            img = screen if screen is not None else self.shot()
+            user = re.sub(r"[^\w.-]", "_", self.acc.user or windows.current_user())
+            path = capture.save_shot(img, f"boss_hunt_{user}_{what}_{img.shape[1]}x{img.shape[0]}")
+            self.log.info(L("  Đã lưu ảnh chụp: ", "  Screenshot saved: ") + path)
+            return path
+        except Stopped:
+            raise
+        except Exception as e:
+            self.log.warning(f"save_fail: {e}")
+            return None
 
     def locate(self, name, **kw):
         """Nút cố định: đã học chắc chắn -> click thẳng; chưa -> tìm ảnh rồi học."""
@@ -219,16 +267,25 @@ class GameClient:
             self.sleep(0.3)
             self.popup = (learned, None, 0)
             return True
+        best = 0.0
         for _ in range(5):
-            m, _best, _ = self.match("Step2")
+            m, score, _ = self.match("Step2")
+            best = max(best, score)
             if m:
                 pos = self.vision.to_screen(self.gw, m)
                 self.positions.record("Step2", self.gw, pos)
                 self.popup = (pos, m.scale, m.index)
                 return True
             self.sleep(0.8)
+        pos, m = self.rescue("Step2", self._thresh("Step2"), best)
+        if pos and m:
+            self.positions.record("Step2", self.gw, pos)
+            self.popup = (pos, m.scale, m.index)
+            return True
         self.positions.forget("Step2", self.gw)
-        self.log.warning(L("Popup nhập tọa độ (Step2) không hiện ra.", "Coordinate popup (Step2) did not appear."))
+        self.log.warning(L(f"Popup nhập tọa độ (Step2) không hiện ra (khớp cao nhất {best:.2f}).",
+                           f"Coordinate popup (Step2) did not appear (best match {best:.2f})."))
+        self.save_fail("Step2")
         return False
 
     def _inner_offset(self, field, index):
@@ -325,7 +382,12 @@ class GameClient:
                 known = self.label_scales.get(name)
                 if known:
                     ranges.append((max(base * lo_z, known - 0.03), min(base * hi_z, known + 0.03)))
+                elif self.label_zoom:
+                    z = base * self.label_zoom
+                    ranges.append((z - 0.03, z + 0.03))
                 ranges.append((base * lo_z, base * hi_z))
+                if not self.label_zoom and attempt == 1:
+                    ranges.append((base * LABEL_WIDE[0], base * LABEL_WIDE[1]))
                 for lo, hi in ranges:
                     m = labels.match_label(g, img, lo, hi, siblings, LABEL_CONF, LEVEL_CONF, RIVAL_MARGIN)
                     if m.tpl is None:
@@ -334,11 +396,14 @@ class GameClient:
                     rival = m.rival or rival
                     if m.ok:
                         self.label_scales[name] = m.scale
+                        self.label_zoom = m.scale / base
                         self.log.info(L(f"Thấy nhãn {name} (khớp {m.score:.2f}, vòng số {m.badge:.2f}) -> boss còn.",
                                         f"Label {name} found (match {m.score:.2f}, badge {m.badge:.2f}) -> boss is there."))
                         return True
             if attempt == 0:
                 self.sleep(0.8)
+        if not self.label_zoom:
+            self.save_fail("label")
         if rival:
             self.log.warning(L(f"Nhãn giống {name} nhưng vòng số giống {rival[0]} hơn ({rival[1]:.2f} > {best[1]:.2f}) -> khác level, bỏ qua.",
                                f"Label looks like {name} but the badge matches {rival[0]} better ({rival[1]:.2f} > {best[1]:.2f}) -> other level, skip."))
@@ -381,9 +446,17 @@ class GameClient:
                 return "unknown"
             res = []
             for img, kind in ((ready, "Ready"), (waiting, "Waiting")):
+                known = self.army_scales.get((n, kind))
                 ref = self.store.army_ref(self.acc, n, kind)
-                sc = self.vision.base_scale(self.gw, screen.shape[0], ref[1] if ref else None)
+                sc = known or self.vision.base_scale(self.gw, screen.shape[0], ref[1] if ref else None)
                 m = matcher.find(screen, [img], ARMY_STATE_CONF, [sc], True, sc * 0.85, sc * 1.15)
+                if not known and (not m or m.score < ARMY_STATE_CONF):
+                    # ảnh chụp ở màn hình / kích thước khác (hoặc không rõ lúc chụp) -> dò mọi tỉ lệ
+                    wide = matcher.find(screen, [img], ARMY_STATE_CONF, (), True)
+                    if wide and (not m or wide.score > m.score):
+                        m = wide
+                if m and m.score >= ARMY_STATE_CONF:
+                    self.army_scales[(n, kind)] = m.scale
                 res.append(m.score if m else 0.0)
             r, w = res
             if r >= ARMY_STATE_CONF:
@@ -398,6 +471,7 @@ class GameClient:
             return "waiting"
         self.log.warning(L(f"Không nhận ra ô tướng đạo {n} (Ready {r:.2f}, Waiting {w:.2f}).",
                            f"Army {n} general slot not recognised (Ready {r:.2f}, Waiting {w:.2f})."))
+        self.save_fail(f"army{n}", screen)
         return "unknown"
 
     def read_march_time(self):
@@ -529,6 +603,7 @@ class GameClient:
             self.sleep(CITY_TOGGLE_DELAY)
             if self.on_world_map():
                 self.label_scales.clear()
+                self.label_zoom = None
                 return True
             self.press("esc", L("đóng popup trong thành", "close a popup in the city"))
             self.sleep(UI_DELAY)

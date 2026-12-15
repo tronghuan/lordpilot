@@ -13,6 +13,11 @@ register({
     "bh_start": ("Bắt đầu", "Start"),
     "bh_stop": ("Dừng", "Stop"),
     "bh_preview": ("Xem kế hoạch", "Preview plan"),
+    "bh_screen_check": ("Kiểm tra màn hình", "Screen check"),
+    "bh_screen_bad": ("Kiểm tra màn hình thấy {n} vấn đề - xem các dòng ✖ trong log bên dưới.\n\n"
+                      "Ảnh chụp + báo cáo đã lưu (thư mục data\\screenshots và data\\boss_hunt\\screen_check) để gửi lại khi cần.",
+                      "The screen check found {n} problem(s) - see the ✖ lines in the log below.\n\n"
+                      "A screenshot + report were saved (data\\screenshots and data\\boss_hunt\\screen_check) to send if needed."),
     "bh_stop_key": ("Bấm {key} ở bất kỳ đâu để dừng ngay", "Press {key} anywhere to stop immediately"),
     "bh_col_account": ("Tài khoản", "Account"),
     "bh_col_window": ("Game", "Game"),

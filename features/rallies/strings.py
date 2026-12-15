@@ -9,6 +9,8 @@ register({
     "rl_poll": ("Xem lại sau (giây)", "Recheck every (s)"),
     "rl_full_wait": ("Đủ đạo chờ (giây)", "When full wait (s)"),
     "rl_svs": ("Chế độ SvS: chỉ vào rally của người trong danh sách", "SvS mode: only join rallies of listed players"),
+    "rl_one_soldier": ("Chỉ đưa 1 lính (chọn \"Một Người Lính\" trước khi Hành quân, tránh quân nhỏ bị thương khi đi boss to)",
+                       "Send one soldier only (pick \"One soldier\" before March, so small troops don't get wounded on big bosses)"),
     "rl_add_rallier": ("Thêm người tổ chức", "Add rally leader"),
     "rl_ralliers": ("Danh sách: {names}", "List: {names}"),
     "rl_no_ralliers": ("Chưa có ảnh người tổ chức nào (chỉ cần cho SvS).", "No rally leader images yet (only needed for SvS)."),

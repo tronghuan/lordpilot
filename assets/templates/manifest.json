@@ -200,6 +200,34 @@
         "TabQuaiVat": [
           "(Không bắt buộc) Tab \"Chiến Tranh Quái Vật\" - bấm sau khi mở lại màn chiến tranh",
           "(Optional) \"Monster War\" tab - clicked after reopening the war screen"
+        ],
+        "icon-quyenluc": [
+          "Icon chọn quân \"Quyền Lực Trước\" (cạnh nút Hành quân)",
+          "Troop preset icon \"Power first\" (next to March)"
+        ],
+        "icon-motlinh": [
+          "Icon chọn quân \"Một Người Lính\"",
+          "Troop preset icon \"One soldier\""
+        ],
+        "icon-daydu": [
+          "Icon chọn quân \"Đầy Đủ Cấp Bậc\"",
+          "Troop preset icon \"Full tiers\""
+        ],
+        "btn-quyenluc": [
+          "Nút \"Quyền Lực Trước\"",
+          "\"Power first\" button"
+        ],
+        "btn-motlinh": [
+          "Nút \"Một Người Lính\"",
+          "\"One soldier\" button"
+        ],
+        "btn-daydu": [
+          "Nút \"Đầy Đủ Cấp Bậc\"",
+          "\"Full tiers\" button"
+        ],
+        "btn-datlai": [
+          "Nút \"Đặt lại\" (hiện sau khi nhấn Một Người Lính)",
+          "\"Reset\" button (shown after pressing One soldier)"
         ]
       },
       "optional": [
@@ -291,6 +319,10 @@
         "Queen": [
           "Ảnh tướng cần tuyển",
           "Target general portrait"
+        ],
+        "Back": [
+          "Nút X đóng trang chi tiết tướng",
+          "Close (X) button of the general details page"
         ]
       },
       "optional": [
@@ -339,6 +371,39 @@
           "(old) item icon"
         ]
       }
+    },
+    "bubble": {
+      "keys": {
+        "8hours": [
+          "Icon bóng 8 giờ (con chim, nền tím) cạnh icon buff",
+          "8-hour truce icon (bird, purple) next to the buff icon"
+        ],
+        "1day": [
+          "Icon bóng 1 ngày (con chim, nền cam)",
+          "1-day truce icon (bird, orange)"
+        ],
+        "3days": [
+          "Icon bóng 3 ngày (con chim, nền vàng)",
+          "3-day truce icon (bird, yellow)"
+        ],
+        "buff": [
+          "Icon buff dưới avatar (luôn thấy ở màn hình chính)",
+          "Buff icon under the avatar (always on the main screen)"
+        ],
+        "detail": [
+          "Bảng chi tiết bóng có dòng thời gian còn lại",
+          "Truce details with the time left"
+        ],
+        "no-bubble": [
+          "Dòng \"Thỏa thuận Đình chiến\" khi KHÔNG có bóng",
+          "\"Truce Agreement\" row when there is NO truce"
+        ],
+        "back": [
+          "Nút quay lại ở màn chi tiết",
+          "Back button on the details screen"
+        ]
+      },
+      "optional": []
     }
   }
 }

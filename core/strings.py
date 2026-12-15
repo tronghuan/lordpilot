@@ -24,7 +24,39 @@ register({
     "set_tg_detect": ("Lấy Chat ID", "Get Chat ID"),
     "set_tg_test": ("Gửi thử", "Send test"),
     "set_tg_no_chat": ("Chưa thấy tin nhắn nào - nhắn cho bot trước.", "No message yet - message the bot first."),
-    "set_tg_test_msg": ("{app}: thông báo hoạt động ✔", "{app}: notifications work ✔"),
+    "set_tg_test_msg": ("{app}: thông báo hoạt động ✔\nGửi /status để xem báo cáo, /stop để dừng mọi bot.",
+                        "{app}: notifications work ✔\nSend /status for a report, /stop to stop every bot."),
+    "consent_title": ("Giúp cải thiện {app}", "Help improve {app}"),
+    "consent_text": ("App có thể gửi THỐNG KÊ ẨN DANH về cách dùng: mã máy ngẫu nhiên, phiên bản app, Windows, màn hình, "
+                     "ngôn ngữ, kích thước cửa sổ game, chức năng nào được dùng, bot chạy bao lâu, kết quả (số boss, "
+                     "số tướng tuyển...), lỗi gặp phải, ảnh mẫu nào không khớp.\n\n"
+                     "KHÔNG gửi: tên user / máy Windows, tên tài khoản hay nhân vật game, tọa độ, ảnh chụp màn hình, "
+                     "mật khẩu, token Telegram.\n\nĐổi lại bất cứ lúc nào ở Cài đặt.",
+                     "The app can send ANONYMOUS usage statistics: a random machine code, app version, Windows, screens, "
+                     "languages, game window size, which features are used, how long bots run, results (bosses, "
+                     "generals recruited...), errors, which templates fail to match.\n\n"
+                     "NEVER sent: Windows user / PC names, game account or character names, coordinates, screenshots, "
+                     "passwords, Telegram token.\n\nChange this any time in Settings."),
+    "consent_yes": ("Đồng ý", "Allow"),
+    "consent_no": ("Không", "No thanks"),
+    "sc_button": ("Kiểm tra màn hình", "Screen check"),
+    "sc_ok": ("Kiểm tra màn hình: {n} cửa sổ game, không thấy vấn đề (chi tiết trong log).",
+              "Screen check: {n} game window(s), no problem found (details in the log)."),
+    "sc_bad": ("Kiểm tra màn hình thấy {p} vấn đề - xem các dòng ✖ trong log.\n\nẢnh chụp + báo cáo đã lưu (data\\screenshots, data\\screen_check) để gửi lại khi cần.",
+               "The screen check found {p} problem(s) - see the ✖ lines in the log.\n\nA screenshot + report were saved (data\\screenshots, data\\screen_check) to send if needed."),
+    "sc_no_game": ("Chưa có cửa sổ game nào đang mở.", "No game window is open."),
+    "set_auto_maximize": ("Tự phóng to (maximize) cửa sổ game khi mở app, trước khi chạy bot và khi game mới mở - để mọi bot thấy cùng 1 kích thước",
+                          "Auto-maximize game windows at app start, before each bot runs and when a game opens - so every bot sees the same size"),
+    "set_monitors": ("Màn hình: {list}", "Monitors: {list}"),
+    "set_telemetry":("Gửi thống kê ẩn danh (giúp sửa lỗi, cải thiện app)", "Send anonymous statistics (helps fix bugs and improve the app)"),
+    "set_machine_code": ("Mã máy (gửi cho người hỗ trợ khi báo lỗi): {code}", "Machine code (give it to support when reporting a bug): {code}"),
+    "set_rep_title":("Báo cáo gửi Telegram", "Telegram reports"),
+    "set_rep_start_stop": ("Bot bắt đầu / dừng (kèm kết quả và cảnh báo gần nhất)",
+                           "Bot started / stopped (with results and latest warnings)"),
+    "set_rep_errors": ("Bot gặp lỗi (kèm ảnh game khi bot chết vì lỗi)", "Bot errors (with a game screenshot when a bot crashes)"),
+    "set_rep_every": ("Báo cáo định kỳ khi bot đang chạy, mỗi (phút, 0 = tắt)", "Periodic report while a bot runs, every (min, 0 = off)"),
+    "set_rep_commands": ("Nhận lệnh từ Telegram: /status (báo cáo + ảnh game), /stop (dừng mọi bot)",
+                         "Accept Telegram commands: /status (report + game screenshots), /stop (stop every bot)"),
     "confirm_quit_running": ("Bot đang chạy. Dừng bot và thoát?", "A bot is running. Stop it and quit?"),
     "open_folder": ("📂  Mở thư mục", "📂  Open folder"),
     "cancel": ("Huỷ", "Cancel"),
@@ -74,7 +106,10 @@ register({
     "feat_tavern_desc": ("Làm mới quán rượu tới khi gặp tướng cần tuyển.", "Refresh the tavern until the wanted general appears."),
     "feat_clicker": ("Click Maker", "Click Maker"),
     "feat_clicker_desc": ("Tạo chuỗi click tự động không cần code.", "Build auto-click sequences without code."),
-    "feat_coord_share": ("Chia sẻ tọa độ & VIP", "Coordinate sharing & VIP"),
+    "feat_bubble": ("Theo dõi bóng", "Truce watch"),
+    "feat_bubble_desc": ("Thời gian bong bóng còn lại của mọi game, cảnh báo khi sắp hết / mất bóng.",
+                         "Truce (bubble) time left on every game, alerts when it is about to end or is gone."),
+    "feat_coord_share":("Chia sẻ tọa độ & VIP", "Coordinate sharing & VIP"),
     "feat_coord_share_desc": ("Chia sẻ tọa độ boss giữa người dùng; tài khoản VIP tự lấy tọa độ từ server.",
                               "Share boss coordinates between users; VIP accounts fetch coordinates from the server."),
     "feat_coord_share_plan": (

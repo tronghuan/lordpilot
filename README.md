@@ -42,6 +42,15 @@ Người dùng chỉ cần giải nén zip rồi chạy `LordPilot.exe`. Không 
   rồi bỏ qua (không ghi đã đánh). Đạo bận -> bay kiểm tra nhãn trước vài boss sắp đánh.
 - **Nhãn boss**: `assets/templates/<lang>/boss_hunt/labels/<loại>_<level>.png` (vd `golem_3`,
   Pan dùng chung `pan_N`). Chưa có nhãn -> không kiểm tra, bấm thẳng vào boss.
+- **Mọi màn hình / máy** (`client.rescue`): ảnh mẫu không khớp ở tỉ lệ đã học -> 1a) quét dày quanh tỉ lệ
+  đoán theo chiều cao cửa sổ (bỏ qua hệ số đã học - có thể sai, vd Step1 chứa số tọa độ nên dò thô hay lạc),
+  1b) dò mọi tỉ lệ, 2) đọc chữ nút (Step5 Tiến hành/Go, Step11 Hành quân/March, Step12 Xác nhận/Confirm;
+  Step7/Step8 cùng "Tấn công" nên không dùng). Mỗi ảnh tối đa 1 lần / 120 s. Ô tướng Ready/Waiting và
+  nhãn boss: chưa khớp lần nào -> dò dải rộng rồi nhớ tỉ lệ. Bước lỗi -> lưu ảnh `boss_hunt_<user>_<bước>_<WxH>.png`.
+- **Kiểm tra màn hình** (`diag.py`, không click): màn hình / DPI / kích thước, Step1 + tỉ lệ so với đoán,
+  bảng Hành quân, đủ ảnh mẫu / ô tướng / nhãn. Tự chạy lần đầu mỗi tài khoản ở 1 kích thước cửa sổ
+  (`data/boss_hunt/screen_checks.json`) + nút "Kiểm tra màn hình"; báo cáo `data/boss_hunt/screen_check/<user>.txt`.
+  Giả lập (ảnh bản đồ 1920x991 phóng ra 1280/1366/1536/2560, tỉ lệ học sai k=0.7): 5/5 cỡ đạt.
 - Log song ngữ (`core.i18n.L(vi, en)`), F12 dừng mọi việc (`core/jobs.py`).
 - Chưa chuyển: chế độ nhảy thành theo cụm (K-Means), kiểm tra popup lực chiến (đã tắt ở tool cũ).
 
@@ -50,6 +59,26 @@ Người dùng chỉ cần giải nén zip rồi chạy `LordPilot.exe`. Không 
 - Mật khẩu mã hoá DPAPI (chỉ user Windows này trên máy này đọc được).
 - Nút "Tạo user Windows này": PowerShell `New-LocalUser` chạy quyền admin (Windows hỏi 1 lần),
   mật khẩu không hết hạn, thêm vào nhóm Users theo SID (đúng trên Windows mọi ngôn ngữ).
+  Tạo xong thì tạo luôn profile `C:\Users\<user>` (chạy ngầm `cmd /c exit` bằng user đó, `LOGON_WITH_PROFILE`).
+- TẠM TẮT (`COPY_GAME_DATA = False`, chưa đúng ý người dùng). Mở lần đầu user khác (từ trang này): chưa có profile -> tạo; chưa có tài nguyên game -> copy
+  `%LOCALAPPDATA%\Temp\topgamesinc\Evony_ The King's Return` (Unity temporaryCachePath, 2-9GB) của user
+  hiện tại sang (robocopy quyền admin, bỏ `DownloadTemp`, đổi chủ sở hữu thành user kia, % tiến độ đọc từ
+  log `data/logs/copy_<user>.log`). KHÔNG copy LocalLow / registry (thông tin đăng nhập tài khoản game).
+  Từ chối quyền admin -> `cache_skip`, không hỏi lại. Quà VIP / Theo dõi bóng tự mở game thì không copy (không ai bấm UAC).
+
+## Mọi màn hình / mọi máy (dùng chung)
+
+- **`core/rescue.py`** - ảnh mẫu không khớp ở tỉ lệ đã học -> 1a) quét dày quanh tỉ lệ đoán theo chiều cao cửa sổ,
+  1b) dò mọi tỉ lệ, 2) đọc chữ nút + màu nền quanh chữ giống ảnh mẫu (Lab, lệch <= 30; nhiều chỗ cùng chữ -> chọn
+  chỗ màu giống nhất). Chữ: `WORDS` khai báo tay, hoặc tự OCR từ chính ảnh mẫu (chỉ ảnh 1 dòng chữ); `NO_TEXT`:
+  nút trùng chữ nút khác / chứa tên nhân vật. Mỗi (cửa sổ, ảnh) tối đa 1 lần / 120 s; tầng 1 thấy -> nhớ tỉ lệ.
+  Gắn ở `Session.find` (Rally, Viking, Quà VIP, Mỹ Nhân, Theo dõi bóng), Săn boss (`client.rescue`), Chợ đen
+  (`find`), Quay tướng (nút Làm mới - mốc, chỉ dò tỉ lệ). Giả lập chữ + màu: 9/9 (đúng màu / đổi màu bị từ chối /
+  2 chỗ cùng chữ, ở 1366 / 1920 / 2560).
+- **`core/screen_check.py`** - kiểm tra màn hình (không click): màn hình / DPI / phóng to, thiếu ảnh mẫu, ảnh mẫu
+  đang thấy @ tỉ lệ (dò trên ảnh thu nhỏ, 2-7 s). Tự chạy qua `jobs.before_run` lần đầu mỗi tính năng ở 1 kích thước
+  cửa sổ (`data/screen_checks.json`), nút "Kiểm tra màn hình" trên mọi trang bot (trừ Auto click); báo cáo
+  `data/screen_check/<tính năng>_<user>.txt` + ảnh chụp. Săn boss dùng bản riêng `features/boss_hunt/diag.py`.
 
 ## Đợt 2 (0.3.0)
 
@@ -79,6 +108,66 @@ OCR (`core/ocr.py`): RapidOCR mặc định phóng ảnh nhỏ lên cạnh 736 p
 - **🖱 Click Maker** (`features/clicker/`): hồ sơ cùng định dạng tool cũ (nhập được), vị trí trên game nhớ theo cửa sổ.
 - **Thông báo** (`core/notify.py`): âm thanh + Telegram dùng chung (cài ở trang Cài đặt); Quay tướng, Chợ Đen,
   Quà VIP gửi tin.
+
+## 0.4.1
+
+- **Quay tướng**: mua xong game quay về bảng nhưng tướng vừa tuyển vẫn hiện ("Recruited") -> bot bỏ qua tới lần
+  làm mới sau; trang tướng không còn nút Buy -> bấm X (`common/tavern/Back.png`) về bảng thay vì dừng.
+- **Báo cáo Telegram cho mọi bot** (`core/report.py`, cài ở trang Cài đặt): bot bắt đầu / dừng (kết quả + cảnh báo
+  gần nhất), bot chết vì lỗi (kèm ảnh game), log ERROR (tối đa 1 tin / 10 phút / bot), báo cáo định kỳ (mặc định
+  60 phút), lệnh `/status` (báo cáo + ảnh mọi cửa sổ game) và `/stop` (dừng mọi bot) - chỉ nhận từ đúng Chat ID.
+  Chợ Đen báo từng món mua thật. `jobs.listeners` nhận sự kiện start / end của mọi việc.
+- **Mở game nhiều tài khoản**: nút "Thêm nhiều" liệt kê user Windows có sẵn trên máy (tự tích nhóm cùng tên gốc như
+  `kenvin.no1..99`), nhập 1 mật khẩu chung, app thử đăng nhập (`LogonUser`) để báo user nào sai mật khẩu; "Chọn tất cả",
+  "Tắt mọi game" (mọi user), đếm "Đang chạy x/y"; mở game lỗi sai mật khẩu -> dòng đó hiện "⚠ mật khẩu sai".
+- **Tham gia rally - chỉ đưa 1 lính** (bật mặc định, công tắc ở trang Tham gia rally): ở màn chọn quân, nhấn icon
+  chọn quân (`common/rallies/icon-{quyenluc,motlinh,daydu}`) tới nhóm "Một Người Lính", nhấn nút đó
+  (`vi/rallies/btn-motlinh`) -> phải thành "Đặt lại" (`btn-datlai`) với icon giữ nguyên mới Hành quân; không được -> không
+  hành quân, quay lại. Nút tìm trong dải bên phải icon ở đúng tỉ lệ của icon. Tool cũ `join_rallies/` sửa giống hệt
+  (`config.ONE_SOLDIER`).
+- **🕊 Theo dõi bóng** (`features/bubble/`, trang `ui/pages/bubble_page.py`, tính năng mới): mọi cửa sổ game.
+  Kiểm tra ngầm (không chuột) mỗi N phút: icon con chim cạnh icon buff (`common/bubble/{8hours,1day,3days}` cùng hình,
+  phân loại bằng màu Lab), thấy icon buff mà không có chim -> không có bóng. Đọc giờ: bấm chim (hoặc buff) -> bảng
+  `vi/bubble/detail` (so 105 dòng trên, bỏ dòng giờ) -> OCR `23:58:57` / `2d 23:59:59` -> `back`; chỉ đọc khi cần và khi
+  không có bot dùng chuột khác. Giờ hết lưu `data/bubble/state.json`, UI đếm ngược từng giây. Cảnh báo (âm thanh +
+  Telegram, nhắc lại mỗi M phút): còn < 12 giờ (mặc định), bóng 8 giờ luôn cảnh báo, không có bóng, mất bóng trước giờ hết
+  (kèm ảnh). `/status` có thêm dòng bóng. `BotPage.exclusive = False`: chạy song song bot dùng chuột khác.
+- **Theo dõi bóng - sửa sau lần chạy thật**:
+  - Bảng chi tiết khác nhau theo cỡ cửa sổ (chữ xuống dòng, thanh tiến độ, nút "Tăng lực Thành"), nên không so ảnh
+    `detail` nữa. Bot OCR vùng dưới icon (tính theo % cửa sổ) và tìm chữ "Thỏa thuận / Đình chiến" + giờ. Định dạng giờ
+    `2d 02:39` (ngày + giờ:phút) hoặc `23:58:57`.
+  - Bảng không mở thì bấm thêm 1 lần.
+  - Đóng bảng: Back -> ESC -> bấm lại icon, mỗi bước kiểm tra bảng còn mở không.
+  - Loại bóng phân biệt bằng góc màu (hue) Lab: 8h -37°, 1 ngày 65°, 3 ngày 89°. Cách này không đổi khi màn bị làm tối
+    hay icon to / nhỏ.
+- **Theo dõi bóng - tự mở game để kiểm tra** (`auto_open`, `every_h` = 6, `max_games` = 3, `accounts` chọn từng tài khoản):
+  - Tài khoản lấy từ trang Mở game nhiều tài khoản, chỉ những tài khoản có mật khẩu (hoặc user đang dùng).
+  - Mở game cho tài khoản tới hạn khi game của nó đang tắt. Tới hạn (`next_due`) là sớm nhất trong 3 mốc:
+    - 6 giờ sau lần kiểm tra cuối;
+    - lúc bóng còn đúng ngưỡng cảnh báo;
+    - ngay sau giờ hết.
+  - Mở tối đa 3 game cùng lúc (đang load song song), kiểm tra lần lượt từng game:
+    - chờ vào màn hình chính, đóng quảng cáo bằng `daily_vip.Claimer.close_popup`;
+    - đọc giờ, rồi `close_game`.
+  - Game mở sẵn chỉ kiểm tra, không tắt.
+  - Nút "Kiểm tra ngay" (tất cả / từng dòng) bấm lúc nào cũng được; đếm lại 6 giờ từ lúc đó.
+  - Mở lỗi -> `retry_at` + 30 phút.
+  - Có bot dùng chuột khác hoặc màn hình đang khóa -> hoãn.
+  - Game đang tắt vẫn nhắc theo giờ đã biết (`remind_offline`).
+  - Xong mỗi lượt gửi Telegram tóm tắt.
+- **Rally - tìm nút "Hành quân" mọi cỡ màn hình**: ảnh mẫu ở tỉ lệ đã nhớ -> dò MỌI tỉ lệ (>= 0.78) -> OCR nửa dưới
+  tìm "Hành quân" / "March" (bỏ dấu cách vì OCR hay dính chữ) + nền quanh chữ đúng màu nút (vàng cam, hue 9-25) -> chỉ màu
+  nền (khối vàng cam hình chữ nhật rộng / cao 2.2-4.5). Không thấy -> lưu ảnh `rallies_*_no_march`. Icon chọn quân cũng
+  dò mọi tỉ lệ khi không khớp.
+- **Phóng to cửa sổ game** (`core/layout.py`, bật / tắt ở Cài đặt `game.auto_maximize`):
+  - Lúc mở app: ghi log các màn hình, rồi phóng to mọi cửa sổ evony.exe trên màn hình đang đứng.
+  - Trước mỗi bot dùng chuột: hook `jobs.before_run`, chạy trong luồng của bot.
+  - Cửa sổ game mới: `layout.watch()` gọi mỗi 5 giây, mỗi cửa sổ phóng to 1 lần.
+  - Quà VIP: `windows.on_window_ready` gọi khi `wait_window_of_user` thấy cửa sổ.
+- **Thống kê ẩn danh** (`core/telemetry.py`, hỏi đồng ý lần đầu mở app, tắt / bật + mã máy ở Cài đặt): gửi lên Worker
+  dùng chung với Quay Tướng (`quay-tuong/server/worker`, bảng `lp_events`, file `src/lordpilot.js` + `src/lordpilot.html`).
+  Trang xem: `<worker>/lordpilot` (cùng ADMIN_TOKEN với `/dashboard`): tổng quan, từng chức năng, lỗi, ảnh mẫu hay trượt,
+  bảng người dùng (mỗi máy 1 dòng) + chi tiết từng máy. Mã máy lưu ở `%LOCALAPPDATA%\LordPilot\install_id.txt`.
 
 ## Ảnh mẫu
 

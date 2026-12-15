@@ -7,7 +7,7 @@ Tìm ảnh mẫu trên 1 cửa sổ game: ghép Library (file theo ngôn ngữ) 
 
 import logging
 
-from core import capture, matcher
+from core import capture, matcher, telemetry
 from core.matcher import Match
 
 log = logging.getLogger(__name__)
@@ -67,6 +67,7 @@ class Vision:
         m = matcher.find(screen, [i for i, _ in imgs], thresh, guesses, bool(sweep), lo, hi)
         if m and m.score >= max(thresh, LEARN_MIN):
             self.book.learn(gw.hwnd, key, m.scale, client_h, imgs[m.index][1])
+        telemetry.template_result(feature, name, lang or self._lang(), m.score if m else None, thresh)
         return m
 
     def base_scale(self, gw, client_h, ref_h=None):

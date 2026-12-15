@@ -11,7 +11,7 @@ import logging
 import os
 import time
 
-from core import capture, input as inp, matcher, paths, windows
+from core import capture, input as inp, matcher, paths, rescue, windows
 from core.i18n import L
 
 
@@ -104,6 +104,10 @@ class Session:
                 return self.vision.to_screen(self.gw, m)
             if i + 1 < attempts:
                 self.sleep(delay)
+        # không khớp ở tỉ lệ đã học -> dò lại tỉ lệ / đọc chữ + màu nút (core/rescue.py, tối đa 1 lần / 2 phút)
+        pos, _m = rescue.find(self.vision, self.gw, self.shot, self.feature, name, thresh, self.log)
+        if pos:
+            return self.to_screen(pos)
         if not quiet:
             self.log.warning(L(f"Không thấy {what or name} (khớp cao nhất {best:.2f}, cần {thresh}).",
                                f"{what or name} not found (best {best:.2f}, need {thresh})."))

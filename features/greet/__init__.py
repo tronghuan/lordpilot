@@ -80,8 +80,7 @@ class Greeter(Session):
             self.status = text
 
     def _pos(self, name, thresh, screen):
-        m, _b, _s = self.match(name, thresh, screen)
-        return self.vision.to_screen(self.gw, m) if m else None
+        return self.find(name, thresh, screen=screen)
 
     def state(self, screen):
         """(ready / countdown / done hoặc None, tọa độ màn hình, độ khớp)."""

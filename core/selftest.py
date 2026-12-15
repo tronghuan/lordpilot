@@ -90,7 +90,7 @@ def run():
     try:
         ctx = AppContext()
         set_language(ctx.settings["ui_lang"])
-        names = {f: len(ctx.lib.names(f)) for f in ("core", "boss_hunt", "viking", "daily_vip", "rallies", "greet", "tavern", "black_market")}
+        names = {f: len(ctx.lib.names(f)) for f in ("core", "boss_hunt", "viking", "daily_vip", "rallies", "greet", "tavern", "black_market", "bubble")}
         out.append(f"templates: {names}")
         out += _synthetic_matcher_test(ctx.lib)
         out += _ocr_test(ctx.lib)

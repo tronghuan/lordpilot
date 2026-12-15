@@ -51,10 +51,13 @@ DEFAULTS = {
         "last_seen": "",           # thư mục gốc của game lần cuối thấy đang chạy (tự ghi)
         "lang": "auto",            # ngôn ngữ trong game: auto / vi / en
         "detected": "",            # ngôn ngữ tự nhận lần gần nhất (dùng ngay khi mở app, khỏi chờ OCR)
+        "auto_maximize": True,     # phóng to cửa sổ game (core/layout.py)
     },
     "hotkeys": {"stop": "F12"},
-    "notify": {"sound": True, "telegram": {"enabled": False, "token": "", "chat_id": "", "photo": True}},
+    "notify": {"sound": True, "telegram": {"enabled": False, "token": "", "chat_id": "", "photo": True},
+               "report": {"start_stop": True, "errors": True, "every_min": 60, "commands": True}},
     "first_run_done": False,
+    "telemetry": None,             # thống kê ẩn danh: None = chưa hỏi, True / False = người dùng chọn
     "features": {},                # cài đặt riêng của từng tính năng: {feature_id: {...}}
 }
 

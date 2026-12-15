@@ -87,25 +87,37 @@ class PROCESS_INFORMATION(ctypes.Structure):
                 ("dwProcessId", wintypes.DWORD), ("dwThreadId", wintypes.DWORD)]
 
 
-def run_as_user(exe, user, password, domain="."):
-    """Chạy exe dưới user Windows khác (như "Run as different user"). Trả về PID."""
+CREATE_NO_WINDOW = 0x08000000
+STARTF_USESHOWWINDOW = 0x1
+
+
+def _logon_process(exe, args, user, password, domain=".", hidden=False):
+    """CreateProcessWithLogonW (nạp profile của user). Trả về (PID, handle tiến trình - người gọi tự đóng)."""
     advapi32 = ctypes.WinDLL("advapi32", use_last_error=True)
     kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
     si = STARTUPINFOW()
     si.cb = ctypes.sizeof(si)
+    flags = CREATE_UNICODE_ENVIRONMENT | (CREATE_NO_WINDOW if hidden else CREATE_NEW_CONSOLE)
+    if hidden:
+        si.dwFlags, si.wShowWindow = STARTF_USESHOWWINDOW, 0
     pi = PROCESS_INFORMATION()
-    cmd = ctypes.create_unicode_buffer(f'"{exe}"')
+    cmd = ctypes.create_unicode_buffer(f'"{exe}"' + (f" {args}" if args else ""))
     if "\\" in user:
         domain, user = user.split("\\", 1)
-    ok = advapi32.CreateProcessWithLogonW(user, domain, password, LOGON_WITH_PROFILE, None, cmd,
-                                          CREATE_NEW_CONSOLE | CREATE_UNICODE_ENVIRONMENT, None,
+    ok = advapi32.CreateProcessWithLogonW(user, domain, password, LOGON_WITH_PROFILE, None, cmd, flags, None,
                                           os.path.dirname(exe), ctypes.byref(si), ctypes.byref(pi))
     if not ok:
         err = ctypes.get_last_error()
         raise OSError(err, ctypes.FormatError(err).strip())
     kernel32.CloseHandle(pi.hThread)
-    kernel32.CloseHandle(pi.hProcess)
-    return pi.dwProcessId
+    return pi.dwProcessId, pi.hProcess
+
+
+def run_as_user(exe, user, password, domain="."):
+    """Chạy exe dưới user Windows khác (như "Run as different user"). Trả về PID."""
+    pid, handle = _logon_process(exe, "", user, password, domain)
+    ctypes.windll.kernel32.CloseHandle(handle)
+    return pid
 
 
 def launch(install, acc):
@@ -190,3 +202,254 @@ def create_windows_user(name, password):
     win32event.WaitForSingleObject(h, 60000)
     code = win32process.GetExitCodeProcess(h)
     return code == 0 and user_exists(name)
+
+
+def profile_dir(user):
+    """Thư mục profile của user Windows (C:\\Users\\<user>), None nếu user chưa đăng nhập lần nào."""
+    import win32security
+    import winreg
+    try:
+        sid = win32security.ConvertSidToStringSid(win32security.LookupAccountName(None, user)[0])
+        key = winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, "SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\ProfileList\\" + sid)
+        path = os.path.expandvars(winreg.QueryValueEx(key, "ProfileImagePath")[0])
+    except Exception:
+        return None
+    return path if os.path.isdir(path) else None
+
+
+def ensure_profile(user, password, timeout=60):
+    """
+    Tạo profile (C:\\Users\\<user>) như lần đăng nhập đầu: chạy ngầm "cmd /c exit" dưới user đó
+    (LOGON_WITH_PROFILE). Không cần quyền admin. Trả về đường dẫn profile, None nếu không tạo được.
+    """
+    if profile_dir(user):
+        return profile_dir(user)
+    cmd = os.path.join(os.environ.get("SystemRoot", r"C:\Windows"), "System32", "cmd.exe")
+    pid, handle = _logon_process(cmd, "/c exit", user, password, hidden=True)
+    import win32event
+    try:
+        win32event.WaitForSingleObject(handle, timeout * 1000)
+    finally:
+        ctypes.windll.kernel32.CloseHandle(handle)
+    end = time.time() + 10
+    while time.time() < end and not profile_dir(user):
+        time.sleep(0.5)
+    path = profile_dir(user)
+    if path:
+        log.info(L(f"[{user}] Đã tạo thư mục profile {path}.", f"[{user}] Profile folder created: {path}."))
+    return path
+
+
+# ======================================================================== dữ liệu game (tài nguyên tải về)
+# Game tải ~2-9GB tài nguyên về thư mục tạm của TỪNG user Windows (Unity temporaryCachePath):
+#   %LOCALAPPDATA%\Temp\topgamesinc\Evony_ The King's Return\AssetsBundles ...
+# Chỉ copy thư mục này (không copy LocalLow / registry - chỗ đó có thông tin đăng nhập tài khoản game).
+COPY_GAME_DATA = False          # TẠM TẮT (chưa đúng ý người dùng): bấm Mở không copy tài nguyên game sang user khác
+CACHE_PARENT = r"AppData\Local\Temp\topgamesinc"
+CACHE_SKIP = ("DownloadTemp",)
+DISK_SPARE = 2 << 30            # chừa lại ít nhất 2GB trống sau khi copy
+
+
+def my_cache():
+    """Thư mục tài nguyên game của user hiện tại (có AssetsBundles), None nếu chưa có."""
+    base = os.path.join(os.environ.get("LOCALAPPDATA", ""), "Temp", "topgamesinc")
+    try:
+        names = sorted(os.listdir(base))
+    except OSError:
+        return None
+    for name in names:
+        path = os.path.join(base, name)
+        if name.lower().startswith("evony") and os.path.isdir(os.path.join(path, "AssetsBundles")):
+            return path
+    return None
+
+
+def cache_target(user, src=None):
+    """Thư mục tài nguyên game tương ứng ở user khác, None nếu user chưa có profile / mình chưa có tài nguyên."""
+    src = src or my_cache()
+    prof = profile_dir(user)
+    if not src or not prof:
+        return None
+    return os.path.join(prof, CACHE_PARENT, os.path.basename(src))
+
+
+def needs_cache(user):
+    """User khác chưa có tài nguyên game (mà mình có) -> nên copy sang. os.path.exists đi xuyên được thư mục user khác."""
+    if is_me(user):
+        return False
+    dst = cache_target(user)
+    return bool(dst) and not os.path.exists(os.path.join(dst, "AssetsBundles"))
+
+
+def folder_size(path):
+    """(số file, tổng byte) của thư mục, bỏ các thư mục CACHE_SKIP."""
+    n = size = 0
+    for root, dirs, files in os.walk(path):
+        dirs[:] = [d for d in dirs if d not in CACHE_SKIP]
+        for f in files:
+            try:
+                size += os.path.getsize(os.path.join(root, f))
+                n += 1
+            except OSError:
+                pass
+    return n, size
+
+
+def copy_cache(user, log_path, progress=None):
+    """
+    Copy tài nguyên game của user hiện tại sang user khác (Windows hỏi quyền admin 1 lần - ghi vào thư mục
+    user khác cần quyền admin). robocopy chạy ẩn, ghi log từng file -> progress(byte đã copy, tổng byte).
+    File copy sang nhận quyền theo thư mục profile của user kia + đổi chủ sở hữu thành user đó.
+    Trả về (True, "") hoặc (False, lý do); từ chối quyền admin -> PermissionError.
+    """
+    import re
+    import shutil
+    from win32com.shell import shell, shellcon
+    import win32con
+    import win32event
+    import win32process
+
+    src = my_cache()
+    dst = cache_target(user, src)
+    if not src:
+        return False, L("máy này chưa có tài nguyên game (user hiện tại chưa mở game lần nào)",
+                        "no game data on this PC yet (the current user never opened the game)")
+    if not dst:
+        return False, L("user chưa có profile", "the user has no profile yet")
+    total = folder_size(src)[1]
+    free = shutil.disk_usage(os.path.dirname(profile_dir(user)) or "C:\\").free
+    if free < total + DISK_SPARE:
+        return False, L(f"ổ đĩa không đủ chỗ (cần {total / 2**30:.1f}GB, còn {free / 2**30:.1f}GB)",
+                        f"not enough disk space (need {total / 2**30:.1f}GB, {free / 2**30:.1f}GB free)")
+
+    def q(s):
+        return "'" + s.replace("'", "''") + "'"
+
+    try:
+        os.remove(log_path)
+    except OSError:
+        pass
+    script = (f"robocopy {q(src)} {q(dst)} /E /COPY:DAT /DCOPY:T /MT:16 /R:1 /W:1 /BYTES /NP /NDL /NJH /NJS "
+              f"/XD {' '.join(q(os.path.join(src, d)) for d in CACHE_SKIP)} /UNILOG:{q(log_path)} | Out-Null; "
+              f"$rc = $LASTEXITCODE; "
+              f"icacls {q(dst)} /setowner {q(user)} /T /C /Q | Out-Null; "
+              f"if ($rc -ge 8) {{ exit $rc }} else {{ exit 0 }}")
+    encoded = base64.b64encode(script.encode("utf-16-le")).decode("ascii")
+    try:
+        info = shell.ShellExecuteEx(fMask=shellcon.SEE_MASK_NOCLOSEPROCESS, lpVerb="runas", lpFile="powershell.exe",
+                                    lpParameters=f"-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -EncodedCommand {encoded}",
+                                    nShow=win32con.SW_HIDE)
+    except Exception as e:                       # 1223 = người dùng bấm "Không" ở hộp thoại quyền admin
+        if getattr(e, "winerror", 0) == 1223:
+            raise PermissionError(L("không được cấp quyền admin", "admin permission was declined"))
+        return False, str(e)
+    h = info["hProcess"]
+    num = re.compile(r"\s(\d+)\s+[A-Za-z]:\\")
+    while win32event.WaitForSingleObject(h, 1000) == win32event.WAIT_TIMEOUT:
+        if progress:
+            done = 0
+            try:
+                with open(log_path, encoding="utf-16", errors="ignore") as f:
+                    for line in f:
+                        m = num.search(line)
+                        if m:
+                            done += int(m.group(1))
+            except OSError:
+                pass
+            progress(min(done, total), total)
+    code = win32process.GetExitCodeProcess(h)
+    if code != 0:
+        return False, L(f"robocopy lỗi {code} (xem {log_path})", f"robocopy failed with {code} (see {log_path})")
+    log.info(L(f"[{user}] Đã copy tài nguyên game ({total / 2**30:.1f}GB) -> {dst}",
+               f"[{user}] Game data copied ({total / 2**30:.1f}GB) -> {dst}"))
+    return True, ""
+
+
+def prepare(acc, progress=None):
+    """
+    Trước khi mở game cho user khác: chưa có profile -> tạo; chưa có tài nguyên game -> copy từ user hiện tại
+    (khỏi tải lại vài GB). Người dùng từ chối quyền admin -> nhớ lại, lần sau không hỏi nữa (game tự tải).
+    Trả về lý do khi không copy được ("" = ổn / không cần). Sai mật khẩu -> OSError như launch().
+    """
+    from core.paths import LOG_DIR
+    user = acc["user"]
+    pw = unprotect(acc.get("pw", ""))
+    if is_me(user) or not pw:
+        return ""
+    if not profile_dir(user) and not ensure_profile(user, pw):
+        return L("không tạo được thư mục profile", "could not create the profile folder")
+    if acc.get("cache_skip") or not needs_cache(user):
+        return ""
+    os.makedirs(LOG_DIR, exist_ok=True)
+    try:
+        ok, why = copy_cache(user, os.path.join(LOG_DIR, f"copy_{user}.log"), progress)
+    except PermissionError as e:
+        acc["cache_skip"] = True
+        ok, why = False, str(e)
+    if not ok:
+        log.warning(L(f"[{user}] Không copy được tài nguyên game: {why} - game sẽ tự tải.",
+                      f"[{user}] Could not copy the game data: {why} - the game will download it."))
+    return why
+
+
+def local_users():
+    """User Windows thường trên máy (bỏ user đang dùng, user bị khoá, Administrator / Guest... có sẵn)."""
+    import win32net
+    me = windows.current_user().lower()
+    out, resume = [], 0
+    while True:
+        rows, _total, resume = win32net.NetUserEnum(None, 20, 0, resume)
+        for u in rows:
+            if u["user_id"] < 1000 or u["flags"] & 0x2 or u["name"].lower() == me:   # 0x2 = UF_ACCOUNTDISABLE
+                continue
+            out.append(u["name"])
+        if not resume:
+            break
+    return sorted(out, key=_natural)
+
+
+def _natural(name):
+    import re
+    return [int(s) if s.isdigit() else s.lower() for s in re.split(r"(\d+)", name)]
+
+
+def check_password(user, password):
+    """
+    Thử đăng nhập user Windows (không mở gì). Trả về (ok, lý do): ok = True / False, hoặc None khi
+    không biết được (vd user không có quyền đăng nhập trực tiếp - vẫn có thể mở game được).
+    """
+    import win32con
+    import win32security
+    domain = "."
+    if "\\" in user:
+        domain, user = user.split("\\", 1)
+    try:
+        h = win32security.LogonUser(user, domain, password, win32con.LOGON32_LOGON_INTERACTIVE,
+                                    win32con.LOGON32_PROVIDER_DEFAULT)
+        h.Close()
+        return True, ""
+    except win32security.error as e:
+        code = e.winerror
+        if code == 1326:
+            return False, L("sai mật khẩu", "wrong password")
+        if code == 1327:
+            return False, L("user không có mật khẩu", "the user has no password")
+        if code == 1331:
+            return False, L("user bị khoá", "the user is disabled")
+        if code == 1909:
+            return False, L("user tạm bị khoá do nhập sai nhiều lần", "the user is locked out")
+        return None, e.strerror
+
+
+def close_all():
+    """Tắt mọi game đang chạy trên máy (mọi user). Trả về (số đã tắt, số không tắt được)."""
+    done = failed = 0
+    for p in windows.game_processes():
+        r = subprocess.run(["taskkill", "/F", "/T", "/PID", str(p.pid)], capture_output=True, text=True,
+                           creationflags=subprocess.CREATE_NO_WINDOW)
+        if r.returncode == 0:
+            done += 1
+        else:
+            failed += 1
+            log.warning(f"[{p.user or '?'}] taskkill PID {p.pid}: {(r.stderr or r.stdout).strip()}")
+    return done, failed

@@ -14,11 +14,13 @@ khoản đó tạm bỏ qua boss (tài khoản khác vẫn đánh được).
 Lúc mọi đạo đều bận: đọc trước danh sách (evonai) hoặc bay tới kiểm tra nhãn vài boss sắp đánh.
 """
 
+import collections
 import logging
 import time
 
 from core import windows
 from core.i18n import L
+from features.boss_hunt import diag
 from features.boss_hunt.bosses import distance
 from features.boss_hunt.client import BUSY, GONE, SENT, GameClient, Stopped, _Prefixed
 from features.boss_hunt.feed import Feed
@@ -77,6 +79,7 @@ class Engine:
         self.verified = {}
         self.job = None
         self.sent = 0
+        self.killed = collections.Counter()     # "loại level" -> số đạo đã gửi (thống kê)
 
     # ------------------------------------------------------------------ điều khiển
     @property
@@ -224,12 +227,53 @@ class Engine:
         if gw.minimized:
             gw = windows.restore(gw)
         r.client = GameClient(self, r.acc, gw)
-        r.log.info(L("Cửa sổ game", "Game window") + f" {gw.width}x{gw.height} ({gw.user}).")
+        mon = diag.monitor_of(gw)
+        r.log.info(L("Cửa sổ game", "Game window") + f" {gw.width}x{gw.height} ({gw.user})"
+                   + (L(f", màn hình {mon[0]} {mon[1]['w']}x{mon[1]['h']} {mon[1]['scale']}%",
+                        f", monitor {mon[0]} {mon[1]['w']}x{mon[1]['h']} {mon[1]['scale']}%") if mon else "")
+                   + f", DPI {diag.window_dpi(gw)}.")
         if self.cfg["zoom_reset"]:
             r.set_status(L("đưa zoom bản đồ về mặc định", "resetting the map zoom"))
             r.client.reset_zoom()
+        if diag.needs_check(r.acc, r.client.gw):
+            r.set_status(L("kiểm tra màn hình (lần đầu ở kích thước cửa sổ này)", "screen check (first time at this window size)"))
+            self.screen_check(r, auto=True)
         r.set_status(L("sẵn sàng", "ready"))
         return True
+
+    def screen_check(self, r, auto=False):
+        """Kiểm tra màn hình 1 tài khoản (không click), ghi kết quả vào log. Trả về số vấn đề."""
+        try:
+            problems, lines, _shot = diag.check(r.client, auto)
+        except Stopped:
+            raise
+        except Exception:
+            r.log.exception(L("Lỗi kiểm tra màn hình", "Screen check error"))
+            return 0
+        for level, text in lines:
+            r.log.log(level, text)
+        return problems
+
+    def check_screens(self):
+        """Nút "Kiểm tra màn hình": kiểm tra mọi tài khoản đang bật (không click). Trả về tổng số vấn đề."""
+        total = 0
+        for r in self.runners:
+            gw = windows.find_window_of_user(r.acc.user)
+            if gw is None:
+                user = r.acc.user or windows.current_user()
+                r.log.warning(L(f"Không thấy game của user Windows '{user}' -> bỏ qua.", f"No game window of Windows user '{user}' -> skipped."))
+                continue
+            if gw.minimized:
+                gw = windows.restore(gw)
+            total += self._check_one(r, gw)
+        return total
+
+    def _check_one(self, r, gw):
+        client, r.client = r.client, GameClient(self, r.acc, gw)
+        try:
+            return self.screen_check(r)
+        finally:
+            r.client = client
 
     def _turn(self):
         now = time.time()
@@ -335,6 +379,7 @@ class Engine:
             r.boss_fails.pop(boss.xy, None)
             if result == SENT:
                 self.sent += 1
+                self.killed[f"{boss.category} {boss.level}"] += 1
                 r.fail_streak = 0
                 r.client.mark_sent(army)
                 r.set_status(L(f"đã xuất quân đánh {boss.label} (đạo {army})", f"marched at {boss.label} (army {army})"))

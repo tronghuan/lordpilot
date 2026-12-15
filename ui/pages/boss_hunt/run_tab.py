@@ -38,6 +38,8 @@ class RunTab(ctk.CTkFrame):
         self.stop_btn.pack(side="left", padx=8)
         self.preview_btn = ctk.CTkButton(top, text="👁  " + tr("bh_preview"), width=170, command=self.preview)
         self.preview_btn.pack(side="left")
+        self.check_btn = ctk.CTkButton(top, text="🔍  " + tr("bh_screen_check"), width=170, command=self.screen_check)
+        self.check_btn.pack(side="left", padx=8)
         ctk.CTkLabel(top, text=tr("bh_stop_key", key=self.ctx.settings["hotkeys"]["stop"]), font=W.font(12),
                      text_color=W.MUTED).pack(side="right")
 
@@ -119,6 +121,23 @@ class RunTab(ctk.CTkFrame):
             mb.showerror(APP_NAME, str(e))
 
         self.app.run_bg(eng.preview, done, err)
+
+    def screen_check(self):
+        """Chụp cửa sổ game của các tài khoản đang bật, chấm điểm ảnh mẫu (không click), kết quả ra log."""
+        from features.boss_hunt.engine import Engine
+        self.check_btn.configure(state="disabled", text=tr("searching"))
+        eng = Engine(self.ctx, self.store)
+
+        def done(problems):
+            self.check_btn.configure(state="normal", text="🔍  " + tr("bh_screen_check"))
+            if problems:
+                mb.showwarning(APP_NAME, tr("bh_screen_bad", n=problems))
+
+        def err(e):
+            self.check_btn.configure(state="normal", text="🔍  " + tr("bh_screen_check"))
+            mb.showerror(APP_NAME, str(e))
+
+        self.app.run_bg(eng.check_screens, done, err)
 
     # ------------------------------------------------------------------ cập nhật
     def _fill_log(self, full=False):

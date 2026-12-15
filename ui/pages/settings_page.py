@@ -10,7 +10,7 @@ from tkinter import filedialog
 
 import customtkinter as ctk
 
-from core import hotkeys, notify, paths
+from core import hotkeys, layout, notify, paths, telemetry
 from core.i18n import tr
 from ui import widgets as W
 from version import APP_NAME, VERSION
@@ -53,6 +53,15 @@ class SettingsPage(ctk.CTkFrame):
         self.lang_menu.pack(side="left")
         ctk.CTkLabel(row, text=tr("set_game_lang_hint"), font=W.font(12), text_color=W.MUTED,
                      wraplength=520, justify="left").pack(side="left", padx=10)
+        self.max_var = ctk.BooleanVar(value=s["game"].get("auto_maximize", True))
+        ctk.CTkSwitch(g, text=tr("set_auto_maximize"), variable=self.max_var, command=self._set_maximize).pack(
+            anchor="w", padx=14, pady=(0, 2))
+        try:
+            mons = "; ".join(layout.describe())
+        except Exception as e:
+            mons = str(e)
+        ctk.CTkLabel(g, text=tr("set_monitors", list=mons), font=W.font(12), text_color=W.MUTED, anchor="w",
+                     justify="left", wraplength=800).pack(fill="x", padx=14, pady=(0, 12))
 
         # --- phím tắt
         k = self._section(body, tr("set_hotkeys"))
@@ -92,6 +101,25 @@ class SettingsPage(ctk.CTkFrame):
         ctk.CTkButton(row, text=tr("set_tg_test"), width=110, command=self._tg_test).pack(side="left")
         self.tg_status = ctk.CTkLabel(row, text="", font=W.font(12), anchor="w")
         self.tg_status.pack(side="left", padx=8)
+        rep = nc["report"]
+        ctk.CTkLabel(n, text=tr("set_rep_title"), font=W.font(13, True), anchor="w").pack(fill="x", padx=14, pady=(4, 0))
+        for key in ("start_stop", "errors", "commands"):
+            v = ctk.BooleanVar(value=rep[key])
+            ctk.CTkCheckBox(n, text=tr(f"set_rep_{key}"), variable=v,
+                            command=lambda k=key, v=v: self._set_report(k, bool(v.get()))).pack(anchor="w", padx=24, pady=3)
+        row = ctk.CTkFrame(n, fg_color="transparent")
+        row.pack(fill="x", padx=24, pady=(3, 12))
+        ctk.CTkLabel(row, text=tr("set_rep_every"), anchor="w").pack(side="left")
+        self.every_var = ctk.StringVar(value=str(rep["every_min"]))
+        ctk.CTkEntry(row, textvariable=self.every_var, width=60).pack(side="left", padx=8)
+        self.every_var.trace_add("write", lambda *_a: self._set_every())
+
+        # --- thống kê ẩn danh
+        self.tel_var = ctk.BooleanVar(value=s.get("telemetry") is True)
+        ctk.CTkSwitch(n, text=tr("set_telemetry"), variable=self.tel_var,
+                      command=lambda: telemetry.set_consent(bool(self.tel_var.get()))).pack(anchor="w", padx=14, pady=(8, 2))
+        ctk.CTkLabel(n, text=tr("set_machine_code", code=telemetry.machine_code()), font=W.font(12), text_color=W.MUTED,
+                     anchor="w").pack(fill="x", padx=14, pady=(0, 12))
 
         # --- dữ liệu
         d = self._section(body, tr("set_data"))
@@ -156,6 +184,23 @@ class SettingsPage(ctk.CTkFrame):
     def _set_notify(self, key, value):
         self.ctx.settings["notify"][key] = value
         self.ctx.save()
+
+    def _set_report(self, key, value):
+        self.ctx.settings["notify"]["report"][key] = value
+        self.ctx.save()
+
+    def _set_maximize(self):
+        self.ctx.settings["game"]["auto_maximize"] = bool(self.max_var.get())
+        self.ctx.save()
+        if self.max_var.get():
+            self.app.run_bg(lambda: layout.maximize_all())
+
+    def _set_every(self):
+        try:
+            v = max(0, int(self.every_var.get()))
+        except ValueError:
+            return
+        self._set_report("every_min", v)
 
     def _set_tg(self, key, value):
         self.ctx.settings["notify"]["telegram"][key] = value

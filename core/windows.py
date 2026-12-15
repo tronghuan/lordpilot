@@ -27,6 +27,7 @@ import win32ts
 log = logging.getLogger(__name__)
 
 GAME_PROCESS = "evony.exe"
+on_window_ready = None      # fn(gw) khi wait_window_of_user thấy cửa sổ đã ổn định (core/layout: phóng to)
 
 
 @dataclass
@@ -223,6 +224,12 @@ def wait_window_of_user(user, timeout=120, settle=5, stop=None):
             if gw.size != last:
                 last, since = gw.size, time.time()
             elif time.time() - since >= settle:
+                if on_window_ready is not None:
+                    try:
+                        on_window_ready(gw)
+                    except Exception:
+                        pass
+                    gw = refresh(gw) or gw
                 return gw
         time.sleep(1)
     return None

@@ -314,14 +314,24 @@ def run_headless(now=False, force=False):
         return 0
     ctx = AppContext()
     set_language(ctx.settings["ui_lang"])
+    from core import telemetry
+    telemetry.install(ctx, ui=False)
+    from core import layout
+    layout.install(ctx, startup=False)      # chạy không qua jobs.start -> phóng to khi chờ thấy cửa sổ game
     job = jobs.Job(JOB_NAME, None)
+    telemetry.on_job("start", job)
     watcher = hotkeys.HotkeyWatcher(lambda _k: job.stop())
     watcher.set_keys([ctx.settings["hotkeys"]["stop"]])
     watcher.start()
     try:
         run(ctx, job, now=now, force=force)
+    except Exception as e:
+        job.error = e
+        raise
     finally:
         watcher.stop()
+        telemetry.on_job("end", job)
+        telemetry.flush(timeout=10)
         del mutex
     return 0
 

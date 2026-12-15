@@ -7,6 +7,7 @@ Phím dừng khẩn cấp và nút Thoát gọi stop_all(); mỗi tính năng t�
 
 import logging
 import threading
+import time
 
 log = logging.getLogger(__name__)
 
@@ -20,6 +21,7 @@ class Job:
         self._stop = threading.Event()
         self.thread = None
         self.error = None
+        self.started = time.time()
 
     @property
     def stopped(self):
@@ -38,12 +40,18 @@ class Job:
 
     def _run(self):
         try:
+            for fn in list(before_run):
+                try:
+                    fn(self)
+                except Exception:
+                    log.exception(f"before_run {self.name}")
             self._fn(self)
         except Exception as e:
             self.error = e
             log.exception(f"{self.name} lỗi")
         finally:
             _remove(self)
+            _emit("end", self)
 
 
 # các việc dùng chuột / bàn phím thật -> không chạy 2 việc cùng lúc
@@ -51,12 +59,23 @@ MOUSE_JOBS = {"boss_hunt", "viking", "daily_vip", "rallies", "greet", "tavern", 
 
 _jobs = []
 _lock = threading.Lock()
+listeners = []          # fn(event "start" / "end", job) - báo cáo Telegram (core/report.py)
+before_run = []         # fn(job) chạy trong luồng của việc, trước hàm chính (core/layout.py: phóng to cửa sổ game)
+
+
+def _emit(event, job):
+    for fn in list(listeners):
+        try:
+            fn(event, job)
+        except Exception:
+            log.exception(f"listener {event} {job.name}")
 
 
 def start(name, fn):
     job = Job(name, fn)
     with _lock:
         _jobs.append(job)
+    _emit("start", job)
     job.thread = threading.Thread(target=job._run, daemon=True, name=name)
     job.thread.start()
     return job

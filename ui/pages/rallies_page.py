@@ -36,6 +36,11 @@ class RalliesPage(BotPage):
             ctk.CTkEntry(row, textvariable=v, width=50).pack(side="left", padx=(0, 16))
             v.trace_add("write", lambda *_a, k=key, v=v, lo=lo, hi=hi: self._num(k, v, lo, hi))
         row = ctk.CTkFrame(box, fg_color="transparent")
+        row.pack(fill="x", padx=12, pady=4)
+        self.one_var = ctk.BooleanVar(value=self.cfg["one_soldier"])
+        ctk.CTkSwitch(row, text=tr("rl_one_soldier"), variable=self.one_var,
+                      command=lambda: (self.cfg.update(one_soldier=bool(self.one_var.get())), self.ctx.save())).pack(side="left")
+        row = ctk.CTkFrame(box, fg_color="transparent")
         row.pack(fill="x", padx=12, pady=(4, 10))
         self.svs_var = ctk.BooleanVar(value=self.cfg["svs"])
         ctk.CTkSwitch(row, text=tr("rl_svs"), variable=self.svs_var, command=self._svs).pack(side="left")

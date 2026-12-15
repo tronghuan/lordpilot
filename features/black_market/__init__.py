@@ -17,7 +17,7 @@ import logging
 import os
 import time
 
-from core import capture, input as inp, jobs, matcher, notify, paths, windows
+from core import capture, input as inp, jobs, matcher, notify, paths, rescue, windows
 from core import settings as settings_mod
 from core.i18n import L
 from features.common import Stopped, WindowGone
@@ -94,6 +94,7 @@ class MarketBot:
         self.job = None
         self.gw = None
         self.refreshes = self.buys = 0
+        self.run_items = []
         self.status = ""
 
     def sleep(self, s):
@@ -130,7 +131,13 @@ class MarketBot:
 
     def find(self, screen, name, thresh):
         m = self.vision.find(self.gw, screen, FEATURE, name, thresh)
-        return m if m and m.score >= thresh else None
+        if m and m.score >= thresh:
+            return m
+        # không khớp ở tỉ lệ đã học -> dò lại tỉ lệ / chữ + màu nút (tối đa 1 lần / 2 phút)
+        pos, mm = rescue.find(self.vision, self.gw, screen, FEATURE, name, thresh, log)
+        if pos is None:
+            return None
+        return mm or matcher.Match(thresh, int(pos[0]) - 1, int(pos[1]) - 1, 2, 2, 1.0, 0)
 
     def open_market(self):
         """(Không bắt buộc) chưa thấy Chợ Đen: bấm icon Chợ rồi nút Chợ Đen nếu có ảnh."""
@@ -189,7 +196,10 @@ class MarketBot:
                 self.sleep(1.5)
                 self.buys += 1
                 record(item, slot + 1, False)
-                log.info(L(f"✅ Đã mua ô {slot + 1}: {item} (tổng {self.buys})", f"✅ Bought slot {slot + 1}: {item} (total {self.buys})"))
+                self.run_items.append(item)
+                msg = L(f"✅ Đã mua ô {slot + 1}: {item} (tổng {self.buys})", f"✅ Bought slot {slot + 1}: {item} (total {self.buys})")
+                log.info(msg)
+                notify.send(self.ctx.settings, "🛒 " + msg)
                 return True
             self.sleep(0.3)
         log.warning(L(f"Ô {slot + 1}: không có popup mua (hết hàng / đã mua?).", f"Slot {slot + 1}: no buy popup (sold out / bought?)."))

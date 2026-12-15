@@ -95,6 +95,7 @@ class VikingBot:
         self.cfg = cfg(ctx)
         self.runners = [_Runner(a, acc_cfg(self.cfg, a)) for a in store.accounts if acc_cfg(self.cfg, a)["on"]]
         self.job = None
+        self.levels_done = 0
 
     def snapshot(self):
         return {r.acc.id: r.status for r in self.runners}
@@ -176,6 +177,7 @@ class VikingBot:
             return
         r.wait_since = None
         levels(r.v)[0] = nxt + 1
+        self.levels_done += 1
         self.ctx.save()
         r.log.info(L(f"Đã xuất quân đánh Viking level {nxt}.", f"Marched at Viking level {nxt}."))
         if nxt >= mx:

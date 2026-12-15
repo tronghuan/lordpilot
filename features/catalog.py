@@ -39,6 +39,7 @@ FEATURES = [
     Feature("black_market", "🛒", 3, ready=True),
     Feature("tavern", "🎲", 3, ready=True),
     Feature("clicker", "🖱", 3, ready=True, has_templates=False),
+    Feature("bubble", "🕊", 3, ready=True, new=True),
     Feature("coord_share", "🌐", 4, has_templates=False, new=True),
 ]
 
