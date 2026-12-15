@@ -12,8 +12,8 @@ from tkinter import filedialog
 import customtkinter as ctk
 
 from core import windows
-from core.i18n import tr
-from ui import widgets as W
+from core.i18n import L, tr
+from ui import update_ui, widgets as W
 from version import APP_NAME
 
 
@@ -28,6 +28,12 @@ class HomePage(ctk.CTkFrame):
         self.recheck_btn = ctk.CTkButton(top, text="⟳  " + tr("home_recheck"), width=160, height=38,
                                          font=W.font(14, True), command=self.recheck)
         self.recheck_btn.pack(side="right", anchor="n")
+        links = app.remote.links() if hasattr(app, "remote") else []
+        if links:                                   # vd Nhóm Zalo LordPilot (cấu hình từ xa)
+            box = ctk.CTkFrame(self, fg_color="transparent")
+            box.pack(fill="x", pady=(10, 0))
+            ctk.CTkLabel(box, text=L("Cộng đồng:", "Community:"), font=W.font(13, True)).pack(side="left", padx=(0, 8))
+            update_ui.link_buttons(box, links, side="left", padx=(0, 6))
 
         self.list = ctk.CTkScrollableFrame(self, fg_color="transparent")
         self.list.pack(fill="both", expand=True, pady=(12, 0))

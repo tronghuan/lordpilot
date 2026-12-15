@@ -10,7 +10,8 @@ publish.py - phát hành bản mới LordPilot cho tự cập nhật.
      config_signing_key.pem - không bao giờ đưa lên git), kiểm tra lại bằng khoá công khai trong app.
   4. --publish: tạo GitHub Release v<phiên bản> + tải gói lên (gh, tài khoản tronghuan), RỒI mới commit + push
      file cấu hình (để app không bao giờ thấy link gói chưa có). Không có --publish = chỉ ký, in việc sẽ làm.
-Khoá khẩn cấp: sửa "kill_switch" trong remote_config.json rồi chạy lại (không cần build).
+Thông báo / link nhóm / khoá khẩn cấp: sửa "popups" / "links" / "kill_switch" trong remote_config.json rồi
+    ..\.venv\Scripts\python.exe tools\publish.py --config-only --publish      (không cần build)
 """
 
 import base64
@@ -52,11 +53,30 @@ def run(cmd, env=None):
     subprocess.run(cmd, cwd=HERE, check=True, env=env)
 
 
+def config_only():
+    """Chỉ ký lại remote_config.json (thông báo, link nhóm, khoá khẩn cấp...) rồi push - không cần build."""
+    with open(SRC, encoding="utf-8") as f:
+        payload = json.load(f)
+    with open(OUT, "w", encoding="utf-8") as f:
+        json.dump(sign(payload), f, ensure_ascii=False, indent=1)
+    print(f"Đã ký {OUT}: {len(payload.get('popups') or [])} thông báo, {len(payload.get('links') or [])} link, "
+          f"khoá khẩn cấp: {'BẬT' if (payload.get('kill_switch') or {}).get('enabled') else 'tắt'}")
+    if "--publish" not in sys.argv:
+        print("Chưa đăng (thêm --publish để push).")
+        return
+    run(["git", "add", "remote_config.json", "remote_config.signed.json"])
+    run(["git", "commit", "-m", "Update remote config"])
+    run(["git", "push", "origin", "HEAD:main"])
+    print("Xong. App thấy trong vòng 30 phút (hoặc khi mở lại app).")
+
+
 def main():
     try:
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     except Exception:
         pass
+    if "--config-only" in sys.argv:
+        return config_only()
     info_path = os.path.join(HERE, "dist", f"{APP_ID}-{VERSION}.update.json")
     if not os.path.exists(info_path):
         sys.exit(f"Chưa có {info_path} - chạy build.bat trước.")

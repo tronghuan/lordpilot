@@ -9,6 +9,9 @@ payload:
   "update": {"latest_version", "min_version" (cũ hơn bản này = BẮT BUỘC cập nhật), "notes" {vi, en},
              "package_url", "package_sha256", "package_size", "download_url", "guide_url"}
   "kill_switch": {"enabled", "message" {vi, en}, "min_version"?, "max_version"?}
+  "links": [{"id", "icon", "text" {vi, en}, "url"}]          nút cố định (vd nhóm Zalo) trên thanh đầu + Trang chủ
+  "popups": [{"id", "show": "once"|"always", "start", "end", "min_version", "max_version",
+              "title", "text", "image", "button": {"text", "url"}}]   thông báo khi mở app / khi cấu hình đổi
 """
 
 import base64
@@ -76,6 +79,24 @@ def version_tuple(v):
 def newer(a, b):
     """a mới hơn b?"""
     return version_tuple(a) > version_tuple(b)
+
+
+def in_window(item, now=None):
+    """Mục có hiệu lực theo start/end ('YYYY-MM-DD[THH:MM]', giờ máy) và min/max_version?"""
+    now = now or time.strftime("%Y-%m-%dT%H:%M")
+    if item.get("start") and now < str(item["start"]):
+        return False
+    if item.get("end") and now > str(item["end"]) + ("T23:59" if len(str(item["end"])) == 10 else ""):
+        return False
+    if item.get("min_version") and newer(item["min_version"], VERSION):
+        return False
+    if item.get("max_version") and newer(VERSION, item["max_version"]):
+        return False
+    return True
+
+
+def safe_url(url):
+    return url if isinstance(url, str) and url.startswith("https://") else ""
 
 
 class Remote:
@@ -157,3 +178,16 @@ class Remote:
             "package_sha256": up.get("package_sha256", ""),
             "package_size": up.get("package_size", 0),
         }
+
+    def links(self):
+        """[{id, icon, text, url}] nút cố định (chỉ link https)."""
+        out = []
+        for it in self.get("links") or []:
+            if isinstance(it, dict) and safe_url(it.get("url")) and in_window(it):
+                out.append({"id": str(it.get("id", "")), "icon": str(it.get("icon", "")),
+                            "text": text(it.get("text"), it.get("url")), "url": it["url"]})
+        return out
+
+    def popups(self):
+        """Thông báo đang hiệu lực."""
+        return [p for p in (self.get("popups") or []) if isinstance(p, dict) and p.get("id") and in_window(p)]

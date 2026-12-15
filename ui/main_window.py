@@ -106,6 +106,8 @@ class MainWindow(ctk.CTk):
         ctk.CTkLabel(head, text=f"v{VERSION}", font=W.font(12), text_color=W.MUTED).pack(side="left")
         self.update_btn = ctk.CTkButton(head, text="", width=150, fg_color="#d97706", hover_color="#b45309",
                                         command=self.open_update)
+        self.links_box = ctk.CTkFrame(head, fg_color="transparent")
+        self.links_box.pack(side="left", padx=(14, 0))
 
         self.appearance_menu = ctk.CTkOptionMenu(
             head, width=110, values=[tr(f"appearance_{a}") for a in APPEARANCES], command=self._set_appearance)
@@ -164,14 +166,26 @@ class MainWindow(ctk.CTk):
         try:
             if info:
                 self.update_btn.configure(text=L(f"⬆  Có bản mới {info['latest']}", f"⬆  New version {info['latest']}"))
-                self.update_btn.pack(side="left", padx=14)
+                self.update_btn.pack(side="left", padx=(14, 0), before=self.links_box)
             else:
                 self.update_btn.pack_forget()
+            links = self.remote.links()
+            for w in self.links_box.winfo_children():
+                w.destroy()
+            update_ui.link_buttons(self.links_box, links, side="left", padx=(0, 6))
+            sig = [(it["text"], it["url"]) for it in links]
+            if sig != getattr(self, "_links_sig", None):
+                changed = hasattr(self, "_links_sig")
+                self._links_sig = sig
+                if changed and isinstance(self.page, HomePage):      # Trang chủ có dòng "Cộng đồng" -> vẽ lại
+                    self.show("home")
         except Exception:
-            pass
+            log.exception("refresh links")
         if info and info["force"]:
             jobs.stop_all()
             self.open_update()
+            return
+        update_ui.show_popups(self)
 
     def open_update(self):
         info = self.remote.update_info()

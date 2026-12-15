@@ -1,6 +1,6 @@
 [project]
 name = "lordpilot"
-version = "0.5.1"
+version = "0.5.2"
 description = "LordPilot - công cụ hỗ trợ chơi game (tất cả trong 1, song ngữ Việt/Anh)"
 requires-python = ">=3.11"
 dependencies = [

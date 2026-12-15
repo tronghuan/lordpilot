@@ -1,16 +1,18 @@
 """
-update_ui.py - giao diện cập nhật: nút "Có bản mới" trên thanh đầu, hộp thoại cập nhật (bắt buộc -> không đóng
+update_ui.py - giao diện cập nhật + thông báo / link từ xa (vd Nhóm Zalo): nút "Có bản mới" trên thanh đầu, hộp thoại cập nhật (bắt buộc -> không đóng
 được, chỉ Cập nhật / Thoát), hộp thoại khoá khẩn cấp, báo kết quả lần cập nhật trước khi mở app.
 """
 
+import json
 import logging
+import os
 import threading
 import tkinter.messagebox as mb
 import webbrowser
 
 import customtkinter as ctk
 
-from core import jobs, updater
+from core import jobs, paths, remote, updater
 from core.i18n import L
 from ui import widgets as W
 from version import APP_NAME, VERSION
@@ -167,3 +169,108 @@ def report_last(app):
         webbrowser.open(url)
     elif not url:
         mb.showwarning(APP_NAME, text)
+
+
+# ======================================================================== thông báo / link từ xa
+SEEN_FILE = os.path.join(paths.DATA_DIR, "remote_seen.json")
+
+
+def _seen():
+    try:
+        with open(SEEN_FILE, encoding="utf-8") as f:
+            return set(json.load(f))
+    except (OSError, ValueError):
+        return set()
+
+
+def _mark_seen(pid):
+    ids = _seen() | {pid}
+    try:
+        with open(SEEN_FILE, "w", encoding="utf-8") as f:
+            json.dump(sorted(ids), f)
+    except OSError:
+        pass
+
+
+def link_buttons(parent, links, **pack):
+    """Nút link cố định (vd Nhóm Zalo LordPilot)."""
+    for it in links:
+        ctk.CTkButton(parent, text=f"{it['icon']}  {it['text']}".strip(), width=10, fg_color="#0068ff",
+                      hover_color="#0050c8", command=lambda u=it["url"]: webbrowser.open(u)).pack(**pack)
+
+
+def _image(url):
+    """Ảnh https của thông báo -> CTkImage (tối đa 480x260), None nếu không tải được."""
+    url = remote.safe_url(url)
+    if not url:
+        return None
+    try:
+        import io
+
+        import requests
+        from PIL import Image
+        r = requests.get(url, timeout=10)
+        r.raise_for_status()
+        if len(r.content) > 5 * 2**20:
+            return None
+        im = Image.open(io.BytesIO(r.content)).convert("RGBA")
+        im.thumbnail((480, 260))
+        return ctk.CTkImage(light_image=im, dark_image=im, size=im.size)
+    except Exception as e:
+        log.debug(f"popup image {url}: {e}")
+        return None
+
+
+class PopupDialog(ctk.CTkToplevel):
+    def __init__(self, app, p, on_close):
+        super().__init__(app)
+        self.on_close = on_close
+        self.title(APP_NAME)
+        self.resizable(False, False)
+        self.protocol("WM_DELETE_WINDOW", self._close)
+        ctk.CTkLabel(self, text=remote.text(p.get("title"), APP_NAME), font=W.font(18, True),
+                     wraplength=500, justify="left").pack(padx=20, pady=(18, 8), anchor="w")
+        img = _image(p.get("image"))
+        if img:
+            ctk.CTkLabel(self, text="", image=img).pack(padx=20, pady=4)
+        body = remote.text(p.get("text"))
+        if body:
+            ctk.CTkLabel(self, text=body, wraplength=500, justify="left", anchor="w").pack(padx=20, pady=4, fill="x")
+        btns = ctk.CTkFrame(self, fg_color="transparent")
+        btns.pack(fill="x", padx=20, pady=16)
+        b = p.get("button") or {}
+        url = remote.safe_url(b.get("url"))
+        if url:
+            ctk.CTkButton(btns, text=remote.text(b.get("text"), L("Mở", "Open")), width=150, fg_color=W.GREEN,
+                          hover_color=W.GREEN_HOVER, command=lambda: (webbrowser.open(url), self._close())).pack(side="right")
+        ctk.CTkButton(btns, text=L("Đóng", "Close"), width=100, fg_color="gray40", command=self._close).pack(side="right", padx=8)
+        self.transient(app)
+        self.after(50, lambda: (self.lift(), self.focus_force()))
+
+    def _close(self):
+        self.destroy()
+        self.on_close()
+
+
+def show_popups(app):
+    """Hiện lần lượt các thông báo chưa xem (show=once: mỗi máy 1 lần; always: mỗi lần mở app)."""
+    if getattr(app, "_popup_open", False):
+        return
+    seen = _seen()
+    shown = getattr(app, "_popups_shown", set())
+    app._popups_shown = shown
+    for p in app.remote.popups():
+        pid = str(p["id"])
+        once = p.get("show", "once") != "always"
+        if (once and pid in seen) or pid in shown:
+            continue
+        shown.add(pid)
+        if once:
+            _mark_seen(pid)
+        app._popup_open = True
+
+        def closed():
+            app._popup_open = False
+            app.after(400, lambda: show_popups(app))
+        PopupDialog(app, p, closed)
+        return
