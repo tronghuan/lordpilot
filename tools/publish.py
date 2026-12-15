@@ -11,7 +11,7 @@ publish.py - phát hành bản mới LordPilot cho tự cập nhật.
   4. --publish: tạo GitHub Release v<phiên bản> + tải gói lên (gh, tài khoản tronghuan), RỒI mới commit + push
      file cấu hình (để app không bao giờ thấy link gói chưa có). Không có --publish = chỉ ký, in việc sẽ làm.
 Thông báo / link nhóm / khoá khẩn cấp: sửa "popups" / "links" / "kill_switch" trong remote_config.json rồi
-    ..\.venv\Scripts\python.exe tools\publish.py --config-only --publish      (không cần build)
+    ..\\.venv\\Scripts\\python.exe tools\\publish.py --config-only --publish      (không cần build)
 """
 
 import base64
@@ -48,6 +48,21 @@ def sign(payload):
     return doc
 
 
+GUIDES = os.path.join(HERE, "assets", "guides", "guides.json")
+
+
+def guides_entry(old=None):
+    """Mục "guides" cho cấu hình đã ký: phiên bản + link + SHA-256 của assets/guides/guides.json (đúng byte trên GitHub)."""
+    import hashlib
+    with open(GUIDES, "rb") as f:
+        raw = f.read()
+    ver = json.loads(raw.decode("utf-8")).get("version", 0)
+    sha = hashlib.sha256(raw).hexdigest()
+    if old and old.get("sha256") != sha and old.get("version") == ver:
+        sys.exit(f"guides.json đã sửa nhưng vẫn version {ver} - tăng \"version\" trong {GUIDES} rồi chạy lại.")
+    return {"version": ver, "url": f"https://raw.githubusercontent.com/{REPO}/main/assets/guides/guides.json", "sha256": sha}
+
+
 def run(cmd, env=None):
     print("  $ " + " ".join(cmd))
     subprocess.run(cmd, cwd=HERE, check=True, env=env)
@@ -57,6 +72,9 @@ def config_only():
     """Chỉ ký lại remote_config.json (thông báo, link nhóm, khoá khẩn cấp...) rồi push - không cần build."""
     with open(SRC, encoding="utf-8") as f:
         payload = json.load(f)
+    payload["guides"] = guides_entry(payload.get("guides"))
+    with open(SRC, "w", encoding="utf-8") as f:
+        json.dump(payload, f, ensure_ascii=False, indent=2)
     with open(OUT, "w", encoding="utf-8") as f:
         json.dump(sign(payload), f, ensure_ascii=False, indent=1)
     print(f"Đã ký {OUT}: {len(payload.get('popups') or [])} thông báo, {len(payload.get('links') or [])} link, "
@@ -64,7 +82,7 @@ def config_only():
     if "--publish" not in sys.argv:
         print("Chưa đăng (thêm --publish để push).")
         return
-    run(["git", "add", "remote_config.json", "remote_config.signed.json"])
+    run(["git", "add", "remote_config.json", "remote_config.signed.json", "assets/guides"])
     run(["git", "commit", "-m", "Update remote config"])
     run(["git", "push", "origin", "HEAD:main"])
     print("Xong. App thấy trong vòng 30 phút (hoặc khi mở lại app).")
@@ -103,6 +121,7 @@ def main():
         "download_url": f"https://github.com/{REPO}/releases/tag/{tag}",
         "guide_url": f"https://github.com/{REPO}/blob/main/huong_dan_cap_nhat.md",
     }
+    payload["guides"] = guides_entry(payload.get("guides"))
     with open(SRC, "w", encoding="utf-8") as f:
         json.dump(payload, f, ensure_ascii=False, indent=2)
     with open(OUT, "w", encoding="utf-8") as f:

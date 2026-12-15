@@ -15,7 +15,7 @@ import customtkinter as ctk
 import features.launcher as lc
 from core import jobs, windows
 from core.i18n import tr
-from ui import widgets as W
+from ui import guide, widgets as W
 from version import APP_NAME
 
 log = logging.getLogger("launcher")
@@ -30,6 +30,7 @@ class LauncherPage(ctk.CTkFrame):
         self._next = 0.0
         self._rows = {}
         W.title(self, "🚀  " + tr("feat_launcher"), tr("feat_launcher_desc")).pack(fill="x")
+        guide.attach(self, app, "launcher")
 
         info = W.card(self)
         info.pack(fill="x", pady=(10, 6))

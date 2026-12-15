@@ -11,7 +11,7 @@ from tkinter import filedialog
 import customtkinter as ctk
 
 from core import hotkeys, layout, notify, paths, telemetry
-from core.i18n import tr
+from core.i18n import L, tr
 from ui import widgets as W
 from version import APP_NAME, VERSION
 
@@ -134,7 +134,9 @@ class SettingsPage(ctk.CTkFrame):
         ctk.CTkLabel(a, text=tr("set_about_text", app=APP_NAME, ver=VERSION), anchor="w", justify="left",
                      wraplength=880).pack(fill="x", padx=14, pady=(4, 4))
         self.upd_btn = ctk.CTkButton(a, text="⬆  " + tr("set_check_update"), width=190, command=self._check_update)
-        self.upd_btn.pack(anchor="w", padx=14, pady=(0, 12))
+        self.upd_btn.pack(anchor="w", padx=14, pady=(0, 6))
+        ctk.CTkButton(a, text="👋  " + L("Xem lại hướng dẫn mở đầu", "Show the welcome guide again"), width=190,
+                      fg_color="gray40", command=self.app.open_welcome).pack(anchor="w", padx=14, pady=(0, 12))
 
         self.autodetect()
 

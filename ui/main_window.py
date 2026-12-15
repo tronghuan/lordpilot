@@ -28,10 +28,10 @@ import features.launcher.strings  # noqa: F401
 import features.rallies.strings  # noqa: F401
 import features.tavern.strings  # noqa: F401
 import features.viking.strings  # noqa: F401
-from core import hotkeys, jobs, layout, paths, remote, report, screen_check, telemetry, updater, windows
+from core import guides, hotkeys, jobs, layout, paths, remote, report, screen_check, telemetry, updater, windows
 from core.i18n import LANGUAGES, L, set_language, tr
 from features import catalog
-from ui import update_ui, widgets as W
+from ui import update_ui, welcome, widgets as W
 from ui.pages.boss_hunt import BossHuntPage
 from ui.pages.feature_page import FeaturePage
 from ui.pages.black_market_page import BlackMarketPage
@@ -89,7 +89,9 @@ class MainWindow(ctk.CTk):
         self.build()
         self.after(100, self._poll)
         self.after(800, self._after_start)
-        if ctx.settings.get("telemetry") is None:
+        if not ctx.settings.get("welcome_done") and ctx.settings.get("telemetry") is None:
+            self.after(1200, self.open_welcome)          # người dùng mới: hướng dẫn mở đầu (gồm hỏi thống kê)
+        elif ctx.settings.get("telemetry") is None:
             self.after(1500, self.ask_consent)
         if bubble.cfg(ctx)["auto_start"]:
             self.after(3000, lambda: (windows.find_windows() or bubble.cfg(ctx)["auto_open"]) and bubble.start(ctx))
@@ -97,7 +99,8 @@ class MainWindow(ctk.CTk):
     # ------------------------------------------------------------------ khung
     def build(self):
         for w in self.winfo_children():
-            w.destroy()
+            if not isinstance(w, ctk.CTkToplevel):       # giữ hộp thoại / bảng hướng dẫn đang mở khi đổi ngôn ngữ
+                w.destroy()
         self.title(f"{APP_NAME} {VERSION}")
 
         head = ctk.CTkFrame(self, corner_radius=0, height=52, fg_color=W.SIDEBAR)
@@ -152,7 +155,14 @@ class MainWindow(ctk.CTk):
         update_ui.report_last(self)
         if "--post-update" in sys.argv:          # trình cập nhật chờ dấu hiệu này để biết bản mới chạy được
             updater.mark_started()
-        self.remote.start(lambda: self.call_ui(self._refresh_update))
+        self.remote.start(lambda: (guides.refresh(self.remote.get("guides")), self.call_ui(self._refresh_update)))
+
+    def open_welcome(self):
+        w = getattr(self, "_welcome", None)
+        if w is not None and w.winfo_exists():
+            w.lift()
+            return
+        self._welcome = welcome.WelcomeWizard(self)
 
     def _refresh_update(self):
         """Cấu hình từ xa đổi: khoá khẩn cấp / nút "Có bản mới" / bắt buộc cập nhật."""

@@ -40,7 +40,8 @@ def main():
     ctx = AppContext()
     win = MainWindow(ctx)
     if "--page" in sys.argv:                  # mở thẳng 1 trang (chụp màn hình hướng dẫn / thử UI)
-        win.show(sys.argv[sys.argv.index("--page") + 1])
+        kw = {"tab": sys.argv[sys.argv.index("--tab") + 1]} if "--tab" in sys.argv else {}
+        win.show(sys.argv[sys.argv.index("--page") + 1], **kw)
     win.mainloop()
 
 

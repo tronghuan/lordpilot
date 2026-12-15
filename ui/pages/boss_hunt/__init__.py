@@ -4,7 +4,7 @@ import customtkinter as ctk
 
 import features.boss_hunt as bh
 from core.i18n import tr
-from ui import widgets as W
+from ui import guide, widgets as W
 
 TABS = ("run", "accounts", "coords", "settings", "stats")
 _last_tab = None
@@ -17,6 +17,7 @@ class BossHuntPage(ctk.CTkFrame):
         self.app = app
         self.store = bh.get_store(app.ctx)
         W.title(self, "⚔  " + tr("feat_boss_hunt"), tr("feat_boss_hunt_desc")).pack(fill="x")
+        guide.attach(self, app, "boss_hunt")
         self.tabs = ctk.CTkTabview(self, command=self._on_tab)
         self.tabs.pack(fill="both", expand=True, pady=(6, 0))
         from ui.pages.boss_hunt.accounts_tab import AccountsTab

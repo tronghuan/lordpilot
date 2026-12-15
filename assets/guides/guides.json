@@ -1,0 +1,142 @@
+{
+  "version": 1,
+  "base_url": "https://raw.githubusercontent.com/tronghuan/lordpilot/main/assets/guides/",
+  "features": {
+    "boss_hunt": {
+      "title": {"vi": "Săn boss - hướng dẫn", "en": "Boss hunt - guide"},
+      "minutes": 3,
+      "video": "",
+      "intro": {"vi": "Bot bay tới tọa độ từng boss, kiểm tra boss còn không rồi gửi đạo quân phù hợp. Nhiều tài khoản: tài khoản có đạo rảnh gần boss nhất sẽ đánh, không đánh trùng.",
+                "en": "The bot flies to each boss, checks it is still there, then sends a suitable army. With several accounts, the account with a free army nearest the boss attacks; no boss is hit twice."},
+      "prep": [
+        {"vi": "Game đã mở, đã đăng nhập, đang ở BẢN ĐỒ THẾ GIỚI (thấy thanh tọa độ X: Y: ở dưới). Đang trong thành thì bấm M.",
+         "en": "The game is open, logged in and on the WORLD MAP (the X: Y: coordinate bar is visible at the bottom). Press M if you are inside the city."},
+        {"vi": "Chơi nhiều tài khoản: mỗi tài khoản chạy dưới 1 user Windows riêng - xem trang Mở game nhiều tài khoản.",
+         "en": "Several accounts: each one runs under its own Windows user - see the Multi-account launcher page."},
+        {"vi": "Bot dùng chuột thật: khi bot chạy đừng di chuột vào cửa sổ game. Phím F12 dừng ngay mọi bot.",
+         "en": "The bot uses the real mouse: keep your mouse off the game while it runs. F12 stops every bot at once."}
+      ],
+      "steps": [
+        {"text": {"vi": "Tab \"Tài khoản & đạo quân\": bấm \"Thêm từ game đang mở\" (mỗi game đang mở thành 1 tài khoản), hoặc thêm tay. Nhập Tọa độ thành để bot biết boss nào gần.",
+                  "en": "\"Accounts & armies\" tab: click \"Add from open games\" (each open game becomes an account), or add one by hand. Enter the city coordinates so the bot knows which bosses are near."},
+         "image": "boss_accounts.png"},
+        {"text": {"vi": "Chọn đạo quân 1-4, bấm các ô level của từng loại boss mà đạo đó đánh được. Không bắt buộc: chụp ô tướng Ready/Waiting (bot biết đạo đã về), chụp ảnh nhãn boss (bot kiểm tra boss còn không trước khi bấm).",
+                  "en": "Pick army 1-4 and click the level boxes of each boss type that army can beat. Optional: capture the Ready/Waiting general slot (the bot knows when the army is back) and the boss labels (the bot checks a boss is still there before clicking)."}},
+        {"text": {"vi": "Tab \"Tọa độ boss\": \"Dán / nhập tay\" danh sách (vd \"Lv.3 Golem X:687 Y:795\"), \"Nhập file\" (txt / json / csv / Excel), hoặc lấy tự động từ evonai.app (Mở Chrome → đăng nhập → Kiểm tra).",
+                  "en": "\"Boss coordinates\" tab: \"Paste / type\" a list (e.g. \"Lv.3 Golem X:687 Y:795\"), \"Import file\" (txt / json / csv / Excel), or fetch from evonai.app automatically (Open Chrome → log in → Check)."},
+         "image": "boss_coords.png"},
+        {"text": {"vi": "Tab \"Ưu tiên & cài đặt\": sắp xếp loại boss đánh trước (trong 1 loại: level cao trước), số phút bỏ qua boss đã có người bay tới, bật/tắt kiểm tra nhãn.",
+                  "en": "\"Priority & settings\" tab: order the boss types to hit first (higher level first within a type), minutes to skip a boss someone already flew to, label check on/off."},
+         "image": "boss_settings.png"},
+        {"text": {"vi": "Tab \"Chạy\": bấm \"Kiểm tra màn hình\" (lần đầu bot cũng tự kiểm tra) rồi \"Bắt đầu\". Bảng hiện đạo nào đang bận, còn bao nhiêu boss; log ghi từng bước.",
+                  "en": "\"Run\" tab: click \"Screen check\" (the bot also checks on its first run) then \"Start\". The table shows busy armies and bosses left; the log shows every step."},
+         "image": "boss_run.png"}
+      ],
+      "faq": [
+        {"q": {"vi": "Báo \"Không thấy thanh tọa độ (Step1)\"", "en": "\"Coordinate bar (Step1) not found\""},
+         "a": {"vi": "Đưa game về bản đồ thế giới (phím M), bấm Kiểm tra màn hình. Vẫn lỗi: gửi file báo cáo trong data\\boss_hunt\\screen_check và ảnh trong data\\screenshots vào nhóm.",
+               "en": "Bring the game to the world map (key M) and click Screen check. Still failing: send the report in data\\boss_hunt\\screen_check and the pictures in data\\screenshots to the group."}},
+        {"q": {"vi": "Đạo rảnh nhưng bot lại bay đi xem boss khác", "en": "An army is free but the bot flies to look at other bosses"},
+         "a": {"vi": "Không có boss nào hợp với đạo đang rảnh, nên bot tranh thủ kiểm tra trước boss của đạo đang bận. Thêm tọa độ hoặc chọn thêm level cho đạo rảnh.",
+               "en": "No boss matches the free army, so the bot checks ahead the bosses of the busy armies. Add coordinates or tick more levels for the free army."}},
+        {"q": {"vi": "Boss nào cũng báo \"không còn\"", "en": "Every boss is reported as gone"},
+         "a": {"vi": "Ảnh nhãn chưa khớp (zoom bản đồ khác lúc chụp): bật \"Bắt đầu chạy: đưa zoom bản đồ về mặc định\", chụp lại nhãn sát vòng số + tên. Hoặc tạm tắt \"Kiểm tra nhãn boss\".",
+               "en": "The label pictures do not match (map zoom differs): turn on \"On start: reset the map zoom\" and recapture the labels tightly around the level badge + name. Or turn off the label check for now."}}
+      ]
+    },
+    "launcher": {
+      "title": {"vi": "Mở game nhiều tài khoản - hướng dẫn", "en": "Multi-account launcher - guide"},
+      "minutes": 2,
+      "video": "",
+      "intro": {"vi": "Game chỉ cho 1 tài khoản trên 1 user Windows. Trang này mở game dưới nhiều user Windows cùng lúc (như \"Run as different user\"), mật khẩu được Windows mã hoá.",
+                "en": "The game allows one account per Windows user. This page opens the game under several Windows users at once (like \"Run as different user\"); passwords are encrypted by Windows."},
+      "prep": [
+        {"vi": "Mỗi tài khoản phụ cần 1 user Windows CÓ MẬT KHẨU (user không mật khẩu thì Windows không cho mở game bằng user đó).",
+         "en": "Each extra account needs a Windows user WITH A PASSWORD (Windows does not allow opening the game as a user without one)."},
+        {"vi": "Lần đầu mỗi user mở game, game tải tài nguyên (vài GB) - để máy chạy cho xong.",
+         "en": "The first time a user opens the game, the game downloads its data (a few GB) - let it finish."}
+      ],
+      "steps": [
+        {"text": {"vi": "Bấm \"＋ Thêm tài khoản\": nhập tên user Windows + mật khẩu. Chưa có user này thì bấm \"Tạo user Windows này\" (Windows hỏi quyền admin 1 lần).",
+                  "en": "Click \"＋ Add account\": enter the Windows user name + password. If the user does not exist yet, click \"Create this Windows user\" (Windows asks for admin permission once)."},
+         "image": "launcher_page.png"},
+        {"text": {"vi": "Đã có sẵn nhiều user: bấm \"＋＋ Thêm nhiều\", tick các user, nhập mật khẩu chung - app thử đăng nhập và báo user nào sai mật khẩu.",
+                  "en": "Already have many users: click \"＋＋ Add many\", tick the users and type the shared password - the app tries each login and tells you which password is wrong."}},
+        {"text": {"vi": "Tick các dòng muốn mở rồi bấm \"Mở các tài khoản đã chọn\" (mở lần lượt, cách nhau vài giây để máy không quá tải). Mỗi dòng có Mở / Tắt / Mở lại riêng; \"Tắt mọi game\" tắt hết.",
+                  "en": "Tick the rows to open and click \"Open selected accounts\" (one after another, a few seconds apart so the PC is not overloaded). Each row has its own Open / Close / Restart; \"Close all games\" closes everything."}},
+        {"text": {"vi": "Lần đầu: đăng nhập tài khoản game trong từng cửa sổ (game tự nhớ cho lần sau). Sau đó các bot (Săn boss, Rally, Quà VIP...) dùng được mọi cửa sổ này.",
+                  "en": "First time: log in to the game account in each window (the game remembers it). After that every bot (Boss hunt, Rallies, Daily VIP...) can use these windows."}}
+      ],
+      "faq": [
+        {"q": {"vi": "Dòng báo \"⚠ mật khẩu sai\"", "en": "A row shows \"⚠ wrong password\""},
+         "a": {"vi": "Bấm ✎ ở dòng đó để sửa mật khẩu (đúng mật khẩu đăng nhập Windows của user đó).",
+               "en": "Click ✎ on that row and fix the password (the Windows login password of that user)."}},
+        {"q": {"vi": "Mở rồi mà không thấy cửa sổ game", "en": "Opened but no game window appears"},
+         "a": {"vi": "Lần đầu user đó mở game có thể mất vài phút (tạo profile + tải tài nguyên). Xem Nhật ký; nếu báo lỗi đăng nhập thì kiểm tra lại mật khẩu.",
+               "en": "The first launch for a user can take a few minutes (profile + data download). Check the Log; a logon error means the password is wrong."}}
+      ]
+    },
+    "rallies": {
+      "title": {"vi": "Tham gia rally - hướng dẫn", "en": "Rallies - guide"},
+      "minutes": 2,
+      "video": "",
+      "intro": {"vi": "Bot lần lượt từng cửa sổ game, tham gia mọi rally đánh boss của liên minh có thể vào, tự cuộn danh sách và tự mở lại màn chiến tranh nếu bị đóng.",
+                "en": "The bot goes through every game window, joins every alliance boss rally it can, scrolls the list and reopens the war screen if it gets closed."},
+      "prep": [
+        {"vi": "Trên MỌI cửa sổ game: mở màn \"Chiến Tranh > Chiến Tranh Quái Vật\".",
+         "en": "On EVERY game window: open \"War > Monster War\"."},
+        {"vi": "Có sẵn đạo quân rảnh và tướng dẫn rally đã cài trong game.",
+         "en": "Have free armies and your rally generals set up in the game."}
+      ],
+      "steps": [
+        {"text": {"vi": "Chỉnh \"Số đạo tối đa\" mỗi tài khoản và \"Xem lại sau (giây)\". Bật \"Chỉ đưa 1 lính\" nếu muốn mỗi rally chỉ gửi 1 lính (tránh quân nhỏ bị thương khi đi boss to).",
+                  "en": "Set \"Max marches\" per account and \"Recheck every (s)\". Turn on \"One soldier only\" to send a single soldier per rally (small troops don't get hurt on big bosses)."},
+         "image": "rallies_page.png"},
+        {"text": {"vi": "SvS: bật \"Chế độ SvS\" rồi \"Thêm người tổ chức\" - chụp avatar + tên người tổ chức trên thẻ rally. Bot chỉ vào rally của những người trong danh sách.",
+                  "en": "SvS: turn on \"SvS mode\" and \"Add a rally leader\" - capture the leader's avatar + name on the rally card. The bot then joins only those leaders' rallies."}},
+        {"text": {"vi": "Bấm \"Kiểm tra màn hình\" (lần đầu bot cũng tự làm) rồi \"Bắt đầu\". Log ghi mỗi lần tham gia; F12 dừng ngay.",
+                  "en": "Click \"Screen check\" (the bot also does it the first time) then \"Start\". The log records every join; F12 stops at once."}}
+      ],
+      "faq": [
+        {"q": {"vi": "Không bấm được nút Hành quân", "en": "The March button is not clicked"},
+         "a": {"vi": "Bot tự tìm lại theo mọi tỉ lệ, theo chữ \"Hành quân\" và màu nút. Vẫn lỗi: gửi ảnh rallies_*_no_march trong data\\screenshots vào nhóm.",
+               "en": "The bot searches again at every scale, by the \"March\" text and the button colour. Still failing: send the rallies_*_no_march pictures in data\\screenshots to the group."}},
+        {"q": {"vi": "Bot không tham gia rally nào", "en": "The bot joins no rally"},
+         "a": {"vi": "Hết đạo rảnh, đã tham gia hết, hoặc game không ở màn Chiến Tranh Quái Vật. Xem dòng trạng thái từng cửa sổ trên trang.",
+               "en": "No free army, already joined everything, or the game is not on the Monster War screen. Check each window's status line on the page."}}
+      ]
+    },
+    "bubble": {
+      "title": {"vi": "Theo dõi bóng - hướng dẫn", "en": "Truce watch - guide"},
+      "minutes": 2,
+      "video": "",
+      "intro": {"vi": "Xem thời gian bong bóng (khiên) còn lại của mọi tài khoản, đếm ngược trực tiếp và cảnh báo (âm thanh + Telegram) khi sắp hết hoặc mất bóng. Có thể tự mở game đang tắt để kiểm tra rồi tắt.",
+                "en": "Shows the truce (shield) time left on every account with a live countdown and warns you (sound + Telegram) when it is about to end or is gone. Can open closed games to check and close them again."},
+      "prep": [
+        {"vi": "Game ở màn hình chính (trong thành hoặc bản đồ), không bị bảng nào che.",
+         "en": "The game is on its main screen (city or map), not covered by a panel."},
+        {"vi": "Muốn nhận cảnh báo qua điện thoại: cài Telegram ở trang Cài đặt.",
+         "en": "Phone alerts: set up Telegram on the Settings page."}
+      ],
+      "steps": [
+        {"text": {"vi": "Bấm \"Bắt đầu\": bảng hiện từng game - loại bóng (8 giờ / 1 ngày / 3 ngày), thời gian còn lại, hết lúc mấy giờ.",
+                  "en": "Click \"Start\": the table shows every game - truce type (8 hours / 1 day / 3 days), time left and when it ends."},
+         "image": "bubble_page.png"},
+        {"text": {"vi": "Đặt \"Cảnh báo khi còn dưới (giờ)\" (mặc định 12). Bóng 8 giờ (tím) luôn cảnh báo. Không có bóng thì cảnh báo ngay kèm ảnh.",
+                  "en": "Set \"Warn below (hours)\" (default 12). 8-hour (purple) truces always warn. No truce = an immediate alert with a picture."}},
+        {"text": {"vi": "Game đang tắt: tick cột \"Tự mở\" và bật \"Tự mở game đang tắt để kiểm tra\" - app mở từng game theo lịch (mỗi N giờ), kiểm tra xong tự tắt. Cần tài khoản có mật khẩu ở trang Mở game nhiều tài khoản.",
+                  "en": "Closed games: tick the \"Auto\" column and turn on \"Open closed games to check\" - the app opens each game on a schedule (every N hours), checks it and closes it. Needs the accounts with passwords on the Multi-account launcher page."}},
+        {"text": {"vi": "\"Kiểm tra ngay tất cả\" hoặc nút \"Kiểm tra\" từng dòng để xem ngay (đếm lại lịch từ lúc đó). Bật \"Tự bật khi mở app\" để luôn theo dõi.",
+                  "en": "\"Check all now\" or the per-row \"Check\" button for an immediate check (the schedule restarts from then). Turn on \"Start with the app\" to always watch."}}
+      ],
+      "faq": [
+        {"q": {"vi": "Báo \"chưa đọc giờ\" / không đọc được thời gian", "en": "\"Not read yet\" / the time cannot be read"},
+         "a": {"vi": "Có bảng hoặc quảng cáo che: app tự bấm Quay lại / ESC. Vẫn lỗi: đưa game về màn hình chính rồi bấm Kiểm tra ở dòng đó.",
+               "en": "A panel or ad is covering it: the app presses Back / ESC by itself. Still failing: bring the game to its main screen and click Check on that row."}},
+        {"q": {"vi": "Không nhận được tin Telegram", "en": "No Telegram message"},
+         "a": {"vi": "Vào Cài đặt → Telegram, bấm \"Lấy Chat ID\" rồi \"Gửi thử\".",
+               "en": "Go to Settings → Telegram, click \"Get Chat ID\" then \"Send test\"."}}
+      ]
+    }
+  }
+}

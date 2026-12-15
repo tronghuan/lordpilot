@@ -12,7 +12,7 @@ import customtkinter as ctk
 
 from core import jobs, logs, screen_check
 from core.i18n import tr
-from ui import widgets as W
+from ui import guide, widgets as W
 from version import APP_NAME
 
 
@@ -30,6 +30,7 @@ class BotPage(ctk.CTkFrame):
         self._seen = 0
         self._next = 0.0
         W.title(self, f"{self.icon}  {tr('feat_' + self.feature_id)}", tr(f"feat_{self.feature_id}_desc")).pack(fill="x")
+        guide.attach(self, app, self.feature_id)
 
         bar = ctk.CTkFrame(self, fg_color="transparent")
         bar.pack(fill="x", pady=(10, 6))

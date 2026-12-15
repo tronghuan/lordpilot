@@ -84,6 +84,20 @@ Người dùng chỉ cần giải nén zip rồi chạy `LordPilot.exe`. Không 
 - Chạy selftest để kiểm tra build: `Start-Process dist\LordPilot\LordPilot.exe -ArgumentList --selftest -Wait`
   (exe dạng cửa sổ: gọi `& exe` thì PowerShell KHÔNG chờ -> dễ đọc nhầm selftest.txt cũ).
 
+## Hướng dẫn người dùng (0.5.3)
+
+- **Mở đầu** (`ui/welcome.py`): người mới (chưa có `welcome_done`, chưa trả lời thống kê) -> 6 bước: ngôn ngữ, tìm game,
+  thống kê, 1 hay nhiều tài khoản, chức năng dùng trước, nhóm cộng đồng -> mở thẳng trang đã chọn + hướng dẫn của nó.
+  Mở lại: Cài đặt -> "Xem lại hướng dẫn mở đầu".
+- **Hướng dẫn từng tính năng** (`ui/guide.py`, nội dung `assets/guides/guides.json` + ảnh `assets/guides/img`,
+  `_en` = ảnh giao diện tiếng Anh): bảng mở cạnh cửa sổ chính (chuẩn bị / các bước có ảnh / lỗi hay gặp / video /
+  nhóm cộng đồng). Lần đầu vào trang -> thẻ nhắc "Lần đầu dùng? Xem hướng dẫn"; đã xem -> nút nhỏ "📖 Hướng dẫn".
+  Có cho: Săn boss, Mở game nhiều tài khoản, Rally, Theo dõi bóng. Video: để trống = nút "sắp có".
+- **Sửa nội dung không cần build** (`core/guides.py`): sửa guides.json (TĂNG "version"), ảnh mới đặt tên mới, rồi
+  `tools\publish.py --config-only --publish` -> cấu hình đã ký mang version + SHA-256 -> app tải bản mới (đúng mã).
+  `.gitattributes`: guides.json `-text` để byte trên GitHub đúng SHA-256.
+- Ảnh minh hoạ chụp từ app với DỮ LIỆU MẪU (Player1-4), không phải tài khoản thật.
+
 ## Mọi màn hình / mọi máy (dùng chung)
 
 - **`core/rescue.py`** - ảnh mẫu không khớp ở tỉ lệ đã học -> 1a) quét dày quanh tỉ lệ đoán theo chiều cao cửa sổ,
